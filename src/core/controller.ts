@@ -4,6 +4,7 @@ import { ClassPropertiesBlessing } from "./class_properties"
 import { Constructor } from "./constructor"
 import { Context, isConnectingFromObservation } from "./context"
 import { Dispatcher } from "./dispatcher"
+import { AriaElementPropertiesBlessing } from "./aria_element_properties"
 import { OutletPropertiesBlessing } from "./outlet_properties"
 import { TargetPropertiesBlessing } from "./target_properties"
 import { ValuePropertiesBlessing, ValueDefinitionMap } from "./value_properties"
@@ -24,7 +25,9 @@ export class Controller<ElementType extends Element = Element> {
     TargetPropertiesBlessing,
     ValuePropertiesBlessing,
     OutletPropertiesBlessing,
+    AriaElementPropertiesBlessing,
   ]
+
   static targets: string[] = []
   static outlets: string[] = []
   static values: ValueDefinitionMap = {}
@@ -65,6 +68,10 @@ export class Controller<ElementType extends Element = Element> {
 
   get outlets() {
     return this.scope.outlets
+  }
+
+  get ariaElements() {
+    return this.scope.ariaElements
   }
 
   get classes() {

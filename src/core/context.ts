@@ -1,6 +1,6 @@
 import { Application } from "./application"
 import { BindingObserver } from "./binding_observer"
-import { ChangeObserver } from "./change_observer"
+import { ChangeObserver, hasChangeCallback } from "./change_observer"
 import { Controller } from "./controller"
 import { Dispatcher } from "./dispatcher"
 import { ErrorHandler, promiseForResult } from "./error_handler"
@@ -10,6 +10,8 @@ import { Scope } from "./scope"
 import { ValueObserver } from "./value_observer"
 import { TargetObserver, TargetObserverDelegate } from "./target_observer"
 import { OutletObserver, OutletObserverDelegate } from "./outlet_observer"
+import { AriaElementObserver, AriaElementObserverDelegate } from "./aria_element_observer"
+import { AriaAttributeName, AriaPropertyName, forEachAriaMapping } from "./aria"
 import { namespaceCamelize } from "./string_helpers"
 
 const observedConnections = new WeakSet<Context>()
@@ -28,10 +30,13 @@ export function isConnectingFromObservation(context: Context) {
   return connectingFromObservation.has(context)
 }
 
-export class Context implements ErrorHandler, TargetObserverDelegate, OutletObserverDelegate {
+export class Context
+  implements ErrorHandler, AriaElementObserverDelegate, TargetObserverDelegate, OutletObserverDelegate
+{
   readonly module: Module
   readonly scope: Scope
   readonly controller: Controller
+  private ariaElementObserver?: AriaElementObserver
   private bindingObserver: BindingObserver
   private valueObserver: ValueObserver
   private targetObserver: TargetObserver
@@ -68,6 +73,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
     this.valueObserver.start()
     this.targetObserver.start()
     this.outletObserver.start()
+    this.startAriaElementObserver()
 
     try {
       const result = this.invokeConnect(observed)
@@ -105,6 +111,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
       this.handleError(error, "disconnecting controller")
     }
 
+    this.ariaElementObserver?.stop()
     this.outletObserver.stop()
     this.targetObserver.stop()
     this.valueObserver.stop()
@@ -177,7 +184,36 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
     this.invokeControllerMethod(`${namespaceCamelize(name)}OutletDisconnected`, outlet, element)
   }
 
+  // Aria Element observer delegate
+
+  ariaElementConnected(element: Element, attributeName: AriaAttributeName, propertyName: AriaPropertyName) {
+    this.invokeControllerMethod(`${propertyName}ElementConnected`, element)
+  }
+
+  ariaElementDisconnected(element: Element, attributeName: AriaAttributeName, propertyName: AriaPropertyName) {
+    this.invokeControllerMethod(`${propertyName}ElementDisconnected`, element)
+  }
+
   // Private
+
+  // Watching for referenced elements means observing the whole document, so
+  // only do it for controllers that define an aria element callback
+  private startAriaElementObserver() {
+    if (!this.ariaElementObserver && this.hasAriaElementCallback) {
+      this.ariaElementObserver = new AriaElementObserver(this.element, document, this)
+    }
+    this.ariaElementObserver?.start()
+  }
+
+  private get hasAriaElementCallback() {
+    let found = false
+    forEachAriaMapping((_attributeName, propertyName) => {
+      found ||=
+        hasChangeCallback(this.controller, `${propertyName}ElementConnected`) ||
+        hasChangeCallback(this.controller, `${propertyName}ElementDisconnected`)
+    })
+    return found
+  }
 
   invokeControllerMethod(methodName: string, ...args: any[]) {
     const controller: any = this.controller
