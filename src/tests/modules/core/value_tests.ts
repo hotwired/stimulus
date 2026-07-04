@@ -95,6 +95,9 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
 
     this.controller.idsValue = {} as any
     this.assert.throws(() => this.controller.idsValue)
+
+    // Restore the value before the observer can deliver an invalid value to the change callback.
+    this.controller.idsValue = [1, 2, 3]
   }
 
   "test object values"() {
@@ -167,6 +170,43 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
     await this.nextFrame
     this.assert.deepEqual(this.controller.loggedNumericValues, [123, 0, 1])
     this.assert.deepEqual(this.controller.oldLoggedNumericValues, [0, 123, 0])
+
+    this.set("numeric-value", "")
+    await this.nextFrame
+    this.assert.deepEqual(this.controller.loggedNumericValues, [123, 0, 1, 0])
+    this.assert.deepEqual(this.controller.oldLoggedNumericValues, [0, 123, 0, 1])
+
+    this.set("numeric-value", "5")
+    await this.nextFrame
+    this.assert.deepEqual(this.controller.loggedNumericValues, [123, 0, 1, 0, 5])
+    this.assert.deepEqual(this.controller.oldLoggedNumericValues, [0, 123, 0, 1, 0])
+  }
+
+  async "test changed callbacks receive a raw empty old value that JSON cannot decode"() {
+    const errors: Error[] = []
+    this.application.handleError = (error: Error) => {
+      errors.push(error)
+    }
+
+    this.set("options-value", "")
+    await this.nextFrame
+    errors.length = 0
+    const optionsCount = this.controller.optionsValues.length
+    this.set("options-value", '{"a":1}')
+    await this.nextFrame
+    this.assert.deepEqual(errors, [])
+    this.assert.deepEqual(this.controller.optionsValues.slice(optionsCount), [{ a: 1 }])
+    this.assert.deepEqual(this.controller.oldOptionsValues.slice(optionsCount), [""])
+
+    this.set("ids-value", "")
+    await this.nextFrame
+    errors.length = 0
+    const idsCount = this.controller.idsValues.length
+    this.set("ids-value", "[1]")
+    await this.nextFrame
+    this.assert.deepEqual(errors, [])
+    this.assert.deepEqual(this.controller.idsValues.slice(idsCount), [[1]])
+    this.assert.deepEqual(this.controller.oldIdsValues.slice(idsCount), [""])
   }
 
   async "test changed callbacks for object"() {

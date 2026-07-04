@@ -98,8 +98,13 @@ export class ValueObserver implements StringMapObserverDelegate {
         const value = descriptor.reader(rawValue)
         let oldValue = rawOldValue
 
-        if (rawOldValue) {
-          oldValue = descriptor.reader(rawOldValue)
+        if (rawOldValue !== undefined) {
+          try {
+            oldValue = descriptor.reader(rawOldValue)
+          } catch (error) {
+            // JSON readers can't decode "", so pass it through as before.
+            if (rawOldValue !== "") throw error
+          }
         }
 
         const result = changedMethod.call(this.receiver, value, oldValue)
