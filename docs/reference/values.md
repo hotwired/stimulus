@@ -52,15 +52,74 @@ export default class extends Controller {
 
 ## Types
 
-A value's type is one of `Array`, `Boolean`, `Number`, `Object`, or `String`. The type determines how the value is transcoded between JavaScript and HTML.
+A value's type is one of `Array`, `Boolean`, `DOMTokenList`, `Number`, `Object`, or `String`. The type determines how the value is transcoded between JavaScript and HTML.
 
-| Type    | Encoded as…              | Decoded as…                             |
-| ------- | ------------------------ | --------------------------------------- |
-| Array   | `JSON.stringify(array)`  | `JSON.parse(value)`                     |
-| Boolean | `boolean.toString()`     | `!(value == "0" \|\| value == "false")` |
-| Number  | `number.toString()`      | `Number(value.replace(/_/g, ""))`       |
-| Object  | `JSON.stringify(object)` | `JSON.parse(value)`                     |
-| String  | Itself                   | Itself                                  |
+| Type         | Encoded as…                      | Decoded as…                             |
+| ------------ | -------------------------------- | --------------------------------------- |
+| Array        | `JSON.stringify(array)`          | `JSON.parse(value)`                     |
+| Boolean      | `boolean.toString()`             | `!(value == "0" \|\| value == "false")` |
+| DOMTokenList | `[...new Set(tokens)].join(" ")` | `DOMTokenList` (tokens deduplicated)    |
+| Number       | `number.toString()`              | `Number(value.replace(/_/g, ""))`       |
+| Object       | `JSON.stringify(object)`         | `JSON.parse(value)`                     |
+| String       | Itself                           | Itself                                  |
+
+### DOMTokenList Values
+
+Declare a `DOMTokenList` value to store a set of tokens as a space-separated attribute, the same format the platform uses for the `class` attribute and `DOMTokenList` properties like `classList`:
+
+```js
+export default class extends Controller {
+  static values = {
+    permittedTypes: DOMTokenList
+  }
+}
+```
+
+```html
+<div data-controller="upload" data-upload-permitted-types-value="image video audio"></div>
+```
+
+Reading the value returns a new `DOMTokenList` each time, so `contains`, `forEach`, and iteration work as they do for `classList`. Tokens are split on ASCII whitespace only, and repeated tokens are deduplicated, keeping the first occurrence:
+
+```js
+if (this.permittedTypesValue.contains(type)) {
+  // ...
+}
+```
+
+Changes made to the returned list (`add`, `remove`, `toggle`) are not written back to the attribute. Assign a new value instead.
+
+The setter accepts an array or any `DOMTokenList`, including another element's `classList`. It writes the deduplicated tokens joined by single spaces. Any other type, including a string, throws a `TypeError`. A token that is empty or contains ASCII whitespace throws the browser's `SyntaxError` or `InvalidCharacterError`, and the attribute is left unchanged:
+
+```js
+this.permittedTypesValue = ["image", "video"]
+this.permittedTypesValue = this.element.classList
+```
+
+Declare a default with the object form and an array of tokens. A bare array such as `permittedTypes: ["image"]` declares an `Array` value, not a `DOMTokenList`:
+
+```js
+export default class extends Controller {
+  static values = {
+    permittedTypes: { type: DOMTokenList, default: ["image", "video"] }
+  }
+}
+```
+
+Default tokens must be valid, otherwise an `Error` is thrown when the controller is registered. A default of `undefined` or `null` reads as an empty `DOMTokenList`. As for other types, `has[Name]Value` still reports `true` when a `default` key is declared.
+
+In TypeScript, merge an interface into the controller class to type the getter as `DOMTokenList` and the setter as accepting arrays too:
+
+```ts
+export interface UploadController {
+  get permittedTypesValue(): DOMTokenList
+  set permittedTypesValue(value: DOMTokenList | string[] | undefined)
+}
+
+export class UploadController extends Controller {
+  static values = { permittedTypes: DOMTokenList }
+}
+```
 
 ## Properties and Attributes
 
@@ -82,6 +141,7 @@ Type | Default value
 ---- | -------------
 Array | `[]`
 Boolean | `false`
+DOMTokenList | empty `DOMTokenList`
 Number | `0`
 Object | `{}`
 String | `""`
