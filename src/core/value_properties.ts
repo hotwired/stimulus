@@ -74,7 +74,13 @@ export type ValueDefinitionMap = { [token: string]: ValueTypeDefinition }
 
 export type ValueDefinitionPair = [string, ValueTypeDefinition]
 
-export type ValueTypeConstant = typeof Array | typeof Boolean | typeof Number | typeof Object | typeof String
+export type ValueTypeConstant =
+  | typeof Array
+  | typeof Boolean
+  | typeof DOMTokenList
+  | typeof Number
+  | typeof Object
+  | typeof String
 
 export type ValueTypeDefault = Array<any> | boolean | number | Object | string
 
@@ -82,7 +88,7 @@ export type ValueTypeObject = Partial<{ type: ValueTypeConstant; default: ValueT
 
 export type ValueTypeDefinition = ValueTypeConstant | ValueTypeDefault | ValueTypeObject
 
-export type ValueType = "array" | "boolean" | "number" | "object" | "string"
+export type ValueType = "array" | "boolean" | "domtokenlist" | "number" | "object" | "string"
 
 function parseValueDefinitionPair([token, typeDefinition]: ValueDefinitionPair, controller?: string): ValueDescriptor {
   return valueDescriptorForTokenAndTypeDefinition({
@@ -104,6 +110,8 @@ export function parseValueTypeConstant(constant?: ValueTypeConstant) {
       return "object"
     case String:
       return "string"
+    default:
+      if (typeof DOMTokenList != "undefined" && constant === DOMTokenList) return "domtokenlist"
   }
 }
 
@@ -143,12 +151,30 @@ export function parseValueTypeObject(payload: ValueTypeObjectPayload) {
   if (onlyType) return typeFromObject
   if (onlyDefault) return typeFromDefaultValue
 
-  if (typeFromObject !== typeFromDefaultValue) {
-    const propertyPath = controller ? `${controller}.${token}` : token
+  const propertyPath = controller ? `${controller}.${token}` : token
 
+  const defaultValueMatchesType =
+    typeFromObject === typeFromDefaultValue || (typeFromObject === "domtokenlist" && typeFromDefaultValue === "array")
+
+  if (!defaultValueMatchesType) {
     throw new Error(
       `The specified default value for the Stimulus Value "${propertyPath}" must match the defined type "${typeFromObject}". The provided default value of "${typeObject.default}" is of type "${typeFromDefaultValue}".`
     )
+  }
+
+  if (typeFromObject === "domtokenlist" && Array.isArray(typeObject.default)) {
+    const scratch = createTokenList("")
+    for (const item of typeObject.default) {
+      const token = String(item)
+      try {
+        scratch.add(token)
+        scratch.remove(token)
+      } catch {
+        throw new Error(
+          `The specified default value for the Stimulus Value "${propertyPath}" contains the invalid token "${token}". Tokens must be non-empty and free of whitespace.`
+        )
+      }
+    }
   }
 
   if (fullObject) return typeFromObject
@@ -208,6 +234,10 @@ function valueDescriptorForTokenAndTypeDefinition(payload: ValueTypeDefinitionPa
     key,
     name: camelize(key),
     get defaultValue() {
+      if (type === "domtokenlist") {
+        const declared = (typeDefinition as ValueTypeObject).default
+        return isSomething(declared) ? createTokenList(writeTokenList(declared)) : createTokenList("")
+      }
       return defaultValueForDefinition(typeDefinition)
     },
     get hasCustomDefaultValue() {
@@ -229,11 +259,28 @@ const defaultValuesByType = {
     return []
   },
   boolean: false,
+  get domtokenlist() {
+    return createTokenList("")
+  },
   number: 0,
   get object() {
     return {}
   },
   string: "",
+}
+
+function createTokenList(value: string): DOMTokenList {
+  return Object.assign(document.createElement("template"), { className: value }).classList
+}
+
+function isTokenList(value: unknown): value is DOMTokenList {
+  // The native getter throws on anything but a real DOMTokenList, from any window.
+  try {
+    Object.getOwnPropertyDescriptor(DOMTokenList.prototype, "length")!.get!.call(value)
+    return true
+  } catch {
+    return false
+  }
 }
 
 type Reader = (value: string) => any
@@ -251,6 +298,10 @@ const readers: { [type: string]: Reader } = {
 
   boolean(value: string): boolean {
     return !(value == "0" || String(value).toLowerCase() == "false")
+  },
+
+  domtokenlist(value: string): DOMTokenList {
+    return createTokenList(value)
   },
 
   number(value: string): number {
@@ -277,11 +328,31 @@ type Writer = (value: any) => string
 const writers: { [type: string]: Writer } = {
   default: writeString,
   array: writeJSON,
+  domtokenlist: writeTokenList,
   object: writeJSON,
 }
 
 function writeJSON(value: any) {
   return JSON.stringify(value)
+}
+
+function writeTokenList(value: any) {
+  if (!Array.isArray(value) && !isTokenList(value)) {
+    throw new TypeError(
+      `expected value of type "domtokenlist" but instead got value "${value}" of type "${parseValueTypeDefault(value)}"`
+    )
+  }
+
+  // Validate each token on a list that stays empty, so no add() re-serializes a growing list.
+  const scratch = createTokenList("")
+  const tokens = new Set<string>()
+  for (const item of Array.from<any>(value)) {
+    const token = String(item)
+    scratch.add(token)
+    scratch.remove(token)
+    tokens.add(token)
+  }
+  return Array.from(tokens).join(" ")
 }
 
 function writeString(value: any) {

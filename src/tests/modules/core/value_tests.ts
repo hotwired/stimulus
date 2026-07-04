@@ -9,6 +9,7 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
       data-${this.identifier}-string-value="ok"
       data-${this.identifier}-ids-value="[1,2,3]"
       data-${this.identifier}-options-value='{"one":[2,3]}'
+      data-${this.identifier}-tokens-value="one two three"
       data-${this.identifier}-time-24hr-value="true">
     </div>
   `
@@ -121,6 +122,102 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
     this.controller.optionsValue = originalOptions
   }
 
+  "test list values"() {
+    this.assert.ok(this.controller.tokensValue instanceof DOMTokenList)
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), ["one", "two", "three"])
+    this.assert.notStrictEqual(this.controller.tokensValue, this.controller.tokensValue)
+
+    this.controller.tokensValue.add("four")
+    this.assert.deepEqual(this.get("tokens-value"), "one two three")
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), ["one", "two", "three"])
+
+    this.controller.tokensValue = ["x", "y", "x"]
+    this.assert.deepEqual(this.get("tokens-value"), "x y")
+
+    const source = document.createElement("div")
+    source.className = "p q p"
+    this.controller.tokensValue = source.classList
+    this.assert.deepEqual(this.get("tokens-value"), "p q")
+
+    const nbsp = "\u00A0"
+    this.set("tokens-value", `a${nbsp}b c`)
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), [`a${nbsp}b`, "c"])
+    this.controller.tokensValue = [`a${nbsp}b`]
+    this.assert.deepEqual(this.get("tokens-value"), `a${nbsp}b`)
+
+    this.controller.tokensValue = new Array(200_000).fill("a")
+    this.assert.deepEqual(this.get("tokens-value"), "a")
+
+    this.assert.throws(
+      () => (this.controller.tokensValue = ["ok", "bad token"]),
+      (e: any) => e.name === "InvalidCharacterError"
+    )
+    this.assert.deepEqual(this.get("tokens-value"), "a")
+    this.assert.throws(
+      () => (this.controller.tokensValue = [""]),
+      (e: any) => e.name === "SyntaxError"
+    )
+    this.assert.throws(() => (this.controller.tokensValue = "not an array" as any), TypeError)
+    this.assert.throws(() => (this.controller.tokensValue = null as any), TypeError)
+  }
+
+  "test list values are parsed like a class attribute"() {
+    this.set("tokens-value", "b a b c a")
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), ["b", "a", "c"])
+
+    this.set("tokens-value", "  one\t two\n  three   ")
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), ["one", "two", "three"])
+
+    this.set("tokens-value", "")
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), [])
+
+    this.set("tokens-value", "   ")
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), [])
+
+    this.controller.tokensValue = [1, 2] as any
+    this.assert.deepEqual(this.get("tokens-value"), "1 2")
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), ["1", "2"])
+
+    this.controller.tokensValue = []
+    this.assert.deepEqual(this.get("tokens-value"), "")
+    this.assert.deepEqual(Array.from(this.controller.tokensValue), [])
+  }
+
+  "test assigning many distinct list tokens"() {
+    const tokens = Array.from({ length: 20000 }, (_, i) => `t${i}`)
+    this.controller.tokensValue = tokens
+    const attribute = this.get("tokens-value")!
+    this.assert.ok(attribute.startsWith("t0 t1 "))
+    this.assert.ok(attribute.endsWith(" t19999"))
+    this.assert.equal(this.controller.tokensValue.length, 20000)
+  }
+
+  "test assigning a DOMTokenList lookalike throws"() {
+    this.controller.tokensValue = ["kept"]
+    this.assert.throws(() => (this.controller.tokensValue = { [Symbol.toStringTag]: "DOMTokenList" } as any), TypeError)
+    this.assert.deepEqual(this.get("tokens-value"), "kept")
+  }
+
+  "test assigning a DOMTokenList from another window"() {
+    const iframe = document.createElement("iframe")
+    this.fixtureElement.appendChild(iframe)
+    const source = iframe.contentDocument!.createElement("div")
+    source.className = "r s r"
+    this.controller.tokensValue = source.classList
+    this.assert.deepEqual(this.get("tokens-value"), "r s")
+  }
+
+  async "test changed callbacks when an empty list attribute is removed"() {
+    this.controller.tokensValue = []
+    await this.nextFrame
+    const count = this.controller.loggedTokensValues.length
+    this.controller.tokensValue = undefined
+    await this.nextFrame
+    this.assert.equal(this.controller.loggedTokensValues.length, count + 1)
+    this.assert.deepEqual(this.controller.loggedTokensValues[count], [])
+    this.assert.deepEqual(this.controller.oldLoggedTokensValues[count], [])
+  }
+
   "test accessing a string value returns the empty string when the attribute is missing"() {
     this.controller.stringValue = undefined as any
     this.assert.notOk(this.has("string-value"))
@@ -155,6 +252,16 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
 
     this.controller.optionsValue.hello = true
     this.assert.deepEqual(this.controller.optionsValue, {})
+  }
+
+  "test accessing a list value returns an empty DOMTokenList when the attribute is missing"() {
+    this.controller.tokensValue = undefined
+    this.assert.notOk(this.has("tokens-value"))
+    this.assert.ok(this.controller.tokensValue instanceof DOMTokenList)
+    this.assert.equal(this.controller.tokensValue.length, 0)
+
+    this.controller.tokensValue.add("x")
+    this.assert.equal(this.controller.tokensValue.length, 0)
   }
 
   async "test changed callbacks"() {
@@ -233,6 +340,22 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
       { one: [2, 3] },
       { person: { name: "John", age: 42, active: true } },
     ])
+  }
+
+  async "test changed callbacks for list"() {
+    this.assert.deepEqual(this.controller.loggedTokensValues, [["one", "two", "three"]])
+    this.assert.deepEqual(this.controller.oldLoggedTokensValues, [[]])
+
+    this.controller.tokensValue = ["four"]
+    await this.nextFrame
+    this.assert.deepEqual(this.controller.loggedTokensValues, [["one", "two", "three"], ["four"]])
+    this.assert.deepEqual(this.controller.oldLoggedTokensValues, [[], ["one", "two", "three"]])
+
+    this.set("tokens-value", "five six")
+    await this.nextFrame
+    this.assert.deepEqual(this.controller.loggedTokensValues, [["one", "two", "three"], ["four"], ["five", "six"]])
+    this.assert.deepEqual(this.controller.oldLoggedTokensValues, [[], ["one", "two", "three"], ["four"]])
+    this.assert.ok(this.controller.tokensValueChangedTypes.every(Boolean))
   }
 
   async "test default values trigger changed callbacks"() {

@@ -7,6 +7,7 @@ import {
   parseValueTypeObject,
   parseValueTypeDefinition,
   defaultValueForDefinition,
+  propertiesForValueDefinitionPair,
 } from "../../../core/value_properties"
 
 export default class ValuePropertiesTests extends ControllerTestCase(ValueController) {
@@ -16,6 +17,7 @@ export default class ValuePropertiesTests extends ControllerTestCase(ValueContro
     this.assert.equal(parseValueTypeConstant(Array), "array")
     this.assert.equal(parseValueTypeConstant(Object), "object")
     this.assert.equal(parseValueTypeConstant(Number), "number")
+    this.assert.equal(parseValueTypeConstant(DOMTokenList), "domtokenlist")
 
     this.assert.equal(parseValueTypeConstant("" as any), undefined)
     this.assert.equal(parseValueTypeConstant({} as any), undefined)
@@ -26,6 +28,18 @@ export default class ValuePropertiesTests extends ControllerTestCase(ValueContro
     this.assert.equal(parseValueTypeConstant(1 as any), undefined)
     this.assert.equal(parseValueTypeConstant(null!), undefined)
     this.assert.equal(parseValueTypeConstant(undefined), undefined)
+  }
+
+  "test parsing value types without a DOMTokenList global"() {
+    const original = Object.getOwnPropertyDescriptor(window, "DOMTokenList")!
+    delete (window as any).DOMTokenList
+    try {
+      this.assert.equal(parseValueTypeConstant(undefined), undefined)
+      this.assert.equal(parseValueTypeConstant(String), "string")
+      this.assert.ok(propertiesForValueDefinitionPair(["url", String]))
+    } finally {
+      Object.defineProperty(window, "DOMTokenList", original)
+    }
   }
 
   "test parseValueTypeDefault"() {
@@ -94,6 +108,11 @@ export default class ValuePropertiesTests extends ControllerTestCase(ValueContro
     this.assert.equal(typeObject({ type: Boolean }), "boolean")
     this.assert.equal(typeObject({ default: false }), "boolean")
 
+    this.assert.equal(typeObject({ type: DOMTokenList }), "domtokenlist")
+    this.assert.equal(typeObject({ type: DOMTokenList, default: [] }), "domtokenlist")
+    this.assert.equal(typeObject({ type: DOMTokenList, default: ["a", "b"] }), "domtokenlist")
+    this.assert.equal(typeObject({ default: ["a", "b"] }), "array")
+
     this.assert.throws(() => typeObject({ type: Boolean, default: "something else" }), {
       name: "Error",
       message: `The specified default value for the Stimulus Value "test.url" must match the defined type "boolean". The provided default value of "something else" is of type "string".`,
@@ -102,6 +121,21 @@ export default class ValuePropertiesTests extends ControllerTestCase(ValueContro
     this.assert.throws(() => typeObject({ type: Boolean, default: "true" }), {
       name: "Error",
       message: `The specified default value for the Stimulus Value "test.url" must match the defined type "boolean". The provided default value of "true" is of type "string".`,
+    })
+
+    this.assert.throws(() => typeObject({ type: DOMTokenList, default: "a b" }), {
+      name: "Error",
+      message: `The specified default value for the Stimulus Value "test.url" must match the defined type "domtokenlist". The provided default value of "a b" is of type "string".`,
+    })
+
+    this.assert.throws(() => typeObject({ type: DOMTokenList, default: ["foo bar"] }), {
+      name: "Error",
+      message: `The specified default value for the Stimulus Value "test.url" contains the invalid token "foo bar". Tokens must be non-empty and free of whitespace.`,
+    })
+
+    this.assert.throws(() => typeObject({ type: DOMTokenList, default: [""] }), {
+      name: "Error",
+      message: `The specified default value for the Stimulus Value "test.url" contains the invalid token "". Tokens must be non-empty and free of whitespace.`,
     })
   }
 
@@ -128,6 +162,7 @@ export default class ValuePropertiesTests extends ControllerTestCase(ValueContro
     this.assert.equal(typeDefinition({}), "object")
     this.assert.equal(typeDefinition(""), "string")
     this.assert.equal(typeDefinition([]), "array")
+    this.assert.equal(typeDefinition(DOMTokenList), "domtokenlist")
 
     this.assert.throws(() => typeDefinition(null))
     this.assert.throws(() => typeDefinition(undefined))
@@ -139,12 +174,17 @@ export default class ValuePropertiesTests extends ControllerTestCase(ValueContro
     this.assert.deepEqual(defaultValueForDefinition(Object), {})
     this.assert.deepEqual(defaultValueForDefinition(Array), [])
     this.assert.deepEqual(defaultValueForDefinition(Number), 0)
+    this.assert.ok(defaultValueForDefinition(DOMTokenList) instanceof DOMTokenList)
+    this.assert.deepEqual(Array.from(defaultValueForDefinition(DOMTokenList) as DOMTokenList), [])
 
     this.assert.deepEqual(defaultValueForDefinition({ type: String }), "")
     this.assert.deepEqual(defaultValueForDefinition({ type: Boolean }), false)
     this.assert.deepEqual(defaultValueForDefinition({ type: Object }), {})
     this.assert.deepEqual(defaultValueForDefinition({ type: Array }), [])
     this.assert.deepEqual(defaultValueForDefinition({ type: Number }), 0)
+    this.assert.ok(defaultValueForDefinition({ type: DOMTokenList }) instanceof DOMTokenList)
+    this.assert.deepEqual(Array.from(defaultValueForDefinition({ type: DOMTokenList }) as DOMTokenList), [])
+    this.assert.deepEqual(defaultValueForDefinition({ type: DOMTokenList, default: ["a", "b"] }), ["a", "b"])
 
     this.assert.deepEqual(defaultValueForDefinition({ type: String, default: null }), null)
     this.assert.deepEqual(defaultValueForDefinition({ type: Boolean, default: null }), null)
