@@ -42,6 +42,13 @@ export class ValueController extends BaseValueController {
     this.oldLoggedMissingStringValues.push(oldValue)
   }
 
+  idsValues: any[][] = []
+  oldIdsValues: any[] = []
+  idsValueChanged(value: any[], oldValue: any) {
+    this.idsValues.push(value)
+    this.oldIdsValues.push(oldValue)
+  }
+
   optionsValues: Object[] = []
   oldOptionsValues: any[] = []
   optionsValueChanged(value: Object, oldValue: any) {
