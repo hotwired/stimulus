@@ -112,7 +112,8 @@ export class Dispatcher implements BindingObserverDelegate {
   }
 
   private cacheKey(eventName: string, eventOptions: any): string {
-    const parts = [eventName]
+    // Include the length so colons in the event name cannot be mistaken for option separators.
+    const parts = [eventName.length, eventName]
     // A once listener is removed after its first call, so it must not be shared with other options
     const keys = eventOptions.once ? Object.keys(eventOptions).sort() : nativeActionDescriptors
 
