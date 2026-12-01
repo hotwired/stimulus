@@ -4,6 +4,12 @@ import { Controller } from "../../../core/controller"
 class ChildController extends Controller {
   static disconnectCount = 0
 
+  connect() {
+    if (this.element.hasAttribute("data-remove-controller-on-connect")) {
+      this.element.removeAttribute("data-controller")
+    }
+  }
+
   disconnect() {
     ChildController.disconnectCount++
   }
@@ -14,7 +20,10 @@ class SingularParentController extends Controller {
   childOutlet!: Controller
 
   connect() {
-    this.childOutlet
+    const outlet = this.childOutlet
+    if (this.element.hasAttribute("data-remove-outlet-on-connect")) {
+      outlet.element.remove()
+    }
   }
 }
 
@@ -65,5 +74,42 @@ export default class OutletConnectTests extends ApplicationTestCase {
     this.assert.equal(this.application.getControllerForElementAndIdentifier(child1, "child"), null)
     this.assert.equal(this.application.getControllerForElementAndIdentifier(child2, "child"), null)
     this.assert.equal(ChildController.disconnectCount, 2)
+  }
+
+  async "test an outlet disconnects when it removes its controller attribute during eager connection"() {
+    const container = document.createElement("div")
+    container.innerHTML = `
+      <div data-controller="singular" data-singular-child-outlet="#removed-child"></div>
+      <div id="removed-child" data-controller="child" data-remove-controller-on-connect></div>
+    `
+    const child = container.lastElementChild!
+
+    await this.appendChild(this.fixtureElement, container)
+
+    this.assert.notOk(child.hasAttribute("data-controller"))
+    this.assert.equal(this.application.getControllerForElementAndIdentifier(child, "child"), null)
+    this.assert.equal(ChildController.disconnectCount, 1)
+
+    child.removeAttribute("data-remove-controller-on-connect")
+    await this.setAttribute(child, "data-controller", "child")
+
+    this.assert.ok(this.application.getControllerForElementAndIdentifier(child, "child"))
+    await this.removeAttribute(child, "data-controller")
+    this.assert.equal(ChildController.disconnectCount, 2)
+  }
+
+  async "test an outlet disconnects when its host removes it before observation"() {
+    const container = document.createElement("div")
+    container.innerHTML = `
+      <div data-controller="singular" data-singular-child-outlet="#removed-child" data-remove-outlet-on-connect></div>
+      <div id="removed-child" data-controller="child"></div>
+    `
+    const child = container.lastElementChild!
+
+    await this.appendChild(this.fixtureElement, container)
+
+    this.assert.notOk(child.isConnected)
+    this.assert.equal(this.application.getControllerForElementAndIdentifier(child, "child"), null)
+    this.assert.equal(ChildController.disconnectCount, 1)
   }
 }
