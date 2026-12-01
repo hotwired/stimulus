@@ -5,15 +5,17 @@ const htmlDocuments = new WeakMap<Document, boolean>()
 export function attributeNameMatches(element: Element, name: string, observedName: string) {
   if (observedName == name) {
     return true
-  } else if (observedName.length == name.length && foldsAttributeNames(element)) {
-    return observedName == lowercaseASCII(name)
-  } else {
-    return false
   }
+
+  return observedName.length == name.length && observedName == lowercaseASCII(name) && foldsAttributeNames(element)
 }
 
 export function foldsAttributeNames(element: Element) {
-  return element.namespaceURI == "http://www.w3.org/1999/xhtml" && isHTMLDocument(element.ownerDocument)
+  // Named form controls can shadow these properties on the element itself.
+  return (
+    Reflect.get(Element.prototype, "namespaceURI", element) == "http://www.w3.org/1999/xhtml" &&
+    isHTMLDocument(Reflect.get(Node.prototype, "ownerDocument", element)!)
+  )
 }
 
 export function lowercaseASCII(name: string) {

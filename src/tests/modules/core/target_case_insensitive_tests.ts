@@ -24,4 +24,18 @@ export default class TargetCaseInsensitiveTests extends ControllerTestCase(Targe
 
     this.assert.equal(this.controller.inputTargetDisconnectedCallCountValue, 1)
   }
+
+  async "test target callbacks on a form with named controls that shadow node properties"() {
+    const form = document.createElement("form")
+    form.innerHTML = `<input name="namespaceURI"><input name="ownerDocument">`
+    const attributeName = `data-${this.identifier}-target`
+    form.setAttribute(attributeName, "alpha")
+    await this.appendChild(this.controller.element, form)
+
+    await this.setAttribute(form, attributeName, "alpha input")
+    this.assert.equal(this.controller.inputTargetConnectedCallCountValue, 1)
+
+    await this.setAttribute(form, attributeName, "alpha")
+    this.assert.equal(this.controller.inputTargetDisconnectedCallCountValue, 1)
+  }
 }
