@@ -96,9 +96,12 @@ export class ValueObserver implements StringMapObserverDelegate {
         changedMethod.call(this.receiver, value, oldValue)
       }
     } catch (error: any) {
-      if (error instanceof TypeError) {
-        const message = `Stimulus Value "${this.context.identifier}.${name}" - ${error.message}`
-        Reflect.set(error, "message", message)
+      try {
+        if (error instanceof TypeError) {
+          error.message = `Stimulus Value "${this.context.identifier}.${name}" - ${error.message}`
+        }
+      } catch {
+        // Formatting an error must not suppress the original report.
       }
 
       this.context.handleError(error, `invoking "${changedMethodName}"`)

@@ -79,16 +79,6 @@ class CallbackGetterController extends Controller {
   }
 }
 
-const frozenValueError = Object.freeze(new TypeError("frozen error"))
-
-class FrozenValueErrorController extends Controller {
-  static values = { count: Number }
-
-  countValueChanged() {
-    throw frozenValueError
-  }
-}
-
 export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
   setupApplication() {
     log.length = 0
@@ -98,7 +88,6 @@ export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
     this.application.register("outlets", OutletsController)
     this.application.register("item", Controller)
     this.application.register("getter", CallbackGetterController)
-    this.application.register("frozen", FrozenValueErrorController)
   }
 
   async "test an error in a target connected callback does not stop the controller from connecting"() {
@@ -208,10 +197,47 @@ export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
   }
 
   async "test a value callback error with a read-only message is still reported"() {
-    await this.renderFixture('<div data-controller="frozen"></div>')
+    await this.assertReportsValueCallbackError(Object.freeze(new TypeError("frozen error")))
+  }
 
-    this.assertHandled([['Error invoking "countValueChanged"', "frozen error", "frozen"]])
-    this.assert.strictEqual(this.handled[0].error, frozenValueError)
+  async "test a value callback error with a throwing message getter is still reported"() {
+    const error = new TypeError("callback error")
+    Object.defineProperty(error, "message", {
+      get() {
+        throw new Error("reading the error message")
+      },
+    })
+    await this.assertReportsValueCallbackError(error)
+  }
+
+  async "test a value callback error with a throwing message setter is still reported"() {
+    const error = new TypeError("callback error")
+    Object.defineProperty(error, "message", {
+      set() {
+        throw new Error("writing the error message")
+      },
+    })
+    await this.assertReportsValueCallbackError(error)
+  }
+
+  private async assertReportsValueCallbackError(error: TypeError) {
+    this.application.register(
+      "probe",
+      class extends Controller {
+        static values = { count: Number }
+
+        countValueChanged() {
+          throw error
+        }
+      }
+    )
+    await this.renderFixture('<div data-controller="probe"></div>')
+
+    this.assert.equal(this.handled.length, 1)
+    const [handled] = this.handled
+    this.assert.strictEqual(handled?.error, error)
+    this.assert.strictEqual(handled?.message, 'Error invoking "countValueChanged"')
+    this.assert.strictEqual(handled?.detail.identifier, "probe")
   }
 
   assertHandled(expected: [string, string, string][]) {
