@@ -56,6 +56,22 @@ export default class ActionTests extends LogControllerTestCase {
     this.assertActions({ controller: innerController, eventType: "click" })
   }
 
+  async "test nested actions on an element from another window"() {
+    const innerController = this.controllers[1]
+    const iframe = document.createElement("iframe")
+    document.body.appendChild(iframe)
+    try {
+      const foreignElement = iframe.contentDocument!.createElement("span")
+      this.findElement("#inner").appendChild(foreignElement)
+      this.assert.notOk(foreignElement instanceof Element)
+
+      await this.triggerEvent(foreignElement, "click")
+      this.assertActions({ controller: innerController, eventType: "click" })
+    } finally {
+      iframe.remove()
+    }
+  }
+
   async "test global actions"() {
     await this.triggerEvent("#outside", "keydown")
     this.assertActions({ name: "log", eventType: "keydown" })

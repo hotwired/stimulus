@@ -100,7 +100,7 @@ export class Binding {
 
     if (this.element === eventTarget) {
       return true
-    } else if (eventTarget instanceof Element && Node.prototype.contains.call(this.element, eventTarget)) {
+    } else if (isElement(eventTarget) && Node.prototype.contains.call(this.element, eventTarget)) {
       return this.scope.containsElement(eventTarget)
     } else {
       return this.scope.containsElement(this.action.element)
@@ -122,4 +122,11 @@ export class Binding {
   private get scope(): Scope {
     return this.context.scope
   }
+}
+
+// `instanceof Element` is false for an element whose JavaScript wrapper belongs to another window,
+// such as an element that code in a parent window read or created and then put in an iframe that
+// runs this application. Node types are the same in every window.
+function isElement(target: EventTarget | null): target is Element {
+  return (target as Node | null)?.nodeType === Node.ELEMENT_NODE
 }
