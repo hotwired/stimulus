@@ -1,5 +1,6 @@
 import { Action } from "./action"
 import { ActionEvent } from "./action_event"
+import { keyboardEventNames } from "./action_descriptor"
 import { Context } from "./context"
 import { Controller } from "./controller"
 import { Scope } from "./scope"
@@ -92,7 +93,10 @@ export class Binding {
   private willBeInvokedByEvent(event: Event): boolean {
     const eventTarget = event.target
 
-    if (event instanceof KeyboardEvent && this.action.shouldIgnoreKeyboardEvent(event)) {
+    if (
+      (event instanceof KeyboardEvent || keyboardEventNames.includes(event.type)) &&
+      this.action.shouldIgnoreKeyboardEvent(event)
+    ) {
       return false
     }
 
@@ -102,7 +106,7 @@ export class Binding {
 
     if (this.element === eventTarget) {
       return true
-    } else if (eventTarget instanceof Element && this.element.contains(eventTarget)) {
+    } else if (eventTarget instanceof Element && Node.prototype.contains.call(this.element, eventTarget)) {
       return this.scope.containsElement(eventTarget)
     } else {
       return this.scope.containsElement(this.action.element)

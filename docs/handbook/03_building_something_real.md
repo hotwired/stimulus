@@ -145,7 +145,7 @@ Now let's add one more PIN field. This time we'll use a Copy _link_ instead of a
 </div>
 ```
 
-Stimulus lets us use any kind of element we want as long as it has an appropriate `data-action` attribute.
+Stimulus lets us use any kind of element we want as long as it has an appropriate `data-action` attribute, and is a child of the controller component.
 
 Note that in this case, clicking the link will also cause the browser to follow the link's `href`. We can cancel this default behavior by calling `event.preventDefault()` in the action:
 
@@ -156,7 +156,7 @@ Note that in this case, clicking the link will also cause the browser to follow 
   }
 ```
 
-Similarly, our `source` target need not be an `<input type="text">`. The controller only expects it to have a `value` property and a `select()` method. That means we can use a `<textarea>` instead:
+Similarly, our `source` target need not be an `<input type="text">`. The controller only expects it to have a `value` property and a `copy()` method. That means we can use a `<textarea>` instead:
 
 ```html
   PIN: <textarea data-clipboard-target="source" readonly>3737</textarea>
