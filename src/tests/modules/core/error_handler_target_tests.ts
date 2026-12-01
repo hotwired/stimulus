@@ -34,6 +34,7 @@ class ErrorWhileConnectingTargetController extends Controller {
 class TestApplicationWithDefaultErrorBehavior extends Application {}
 
 export default class ErrorHandlerTargetTests extends ControllerTestCase(ErrorWhileConnectingTargetController) {
+  private previousOnError = window.onerror
   controllerConstructor = ErrorWhileConnectingTargetController
   fixtureHTML = `
     <div data-controller="test">
@@ -54,6 +55,11 @@ export default class ErrorHandlerTargetTests extends ControllerTestCase(ErrorWhi
     }
 
     super.setupApplication()
+  }
+
+  async teardown() {
+    window.onerror = this.previousOnError
+    await super.teardown()
   }
 
   async "test errors in target connected callbacks are handled by built in logger"() {

@@ -34,6 +34,7 @@ class ErrorWhileChangingValueController extends Controller {
 class TestApplicationWithDefaultErrorBehavior extends Application {}
 
 export default class ErrorHandlerValueTests extends ControllerTestCase(ErrorWhileChangingValueController) {
+  private previousOnError = window.onerror
   controllerConstructor = ErrorWhileChangingValueController
   fixtureHTML = `<div data-controller="test" data-test-closed-value="true"></div>`
 
@@ -50,6 +51,11 @@ export default class ErrorHandlerValueTests extends ControllerTestCase(ErrorWhil
     }
 
     super.setupApplication()
+  }
+
+  async teardown() {
+    window.onerror = this.previousOnError
+    await super.teardown()
   }
 
   async "test errors in value changed callbacks are handled by built in logger"() {

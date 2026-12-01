@@ -62,6 +62,33 @@ class OutletsController extends Controller {
   }
 }
 
+class CallbackGetterController extends Controller {
+  static targets = ["item"]
+  static values = { count: Number }
+
+  get countValueChanged() {
+    throw new Error("reading the value callback")
+  }
+
+  get itemTargetConnected() {
+    throw new Error("reading the target callback")
+  }
+
+  connect() {
+    log.push("connect getter")
+  }
+}
+
+const frozenValueError = Object.freeze(new TypeError("frozen error"))
+
+class FrozenValueErrorController extends Controller {
+  static values = { count: Number }
+
+  countValueChanged() {
+    throw frozenValueError
+  }
+}
+
 export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
   setupApplication() {
     log.length = 0
@@ -70,6 +97,8 @@ export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
     this.application.register("values", ValuesController)
     this.application.register("outlets", OutletsController)
     this.application.register("item", Controller)
+    this.application.register("getter", CallbackGetterController)
+    this.application.register("frozen", FrozenValueErrorController)
   }
 
   async "test an error in a target connected callback does not stop the controller from connecting"() {
@@ -83,6 +112,10 @@ export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
 
     this.assert.deepEqual(log, ["connected a", "connected b", "connect host", "connect sibling"])
     this.assertHandled([['Error invoking "itemTargetConnected"', "connected a", "targets"]])
+    const host = this.findElement("#host")
+    const [{ detail }] = this.handled
+    this.assert.strictEqual(detail.element, host)
+    this.assert.strictEqual(detail.controller, this.application.getControllerForElementAndIdentifier(host, "targets"))
   }
 
   async "test the target observer keeps observing after a target connected callback error"() {
@@ -158,6 +191,27 @@ export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
         "values",
       ],
     ])
+  }
+
+  async "test callback getters that throw are reported without interrupting connection"() {
+    await this.renderFixture(`
+      <div data-controller="getter">
+        <div data-getter-target="item"></div>
+      </div>
+    `)
+
+    this.assert.deepEqual(log, ["connect getter"])
+    this.assertHandled([
+      ['Error invoking "countValueChanged"', "reading the value callback", "getter"],
+      ['Error invoking "itemTargetConnected"', "reading the target callback", "getter"],
+    ])
+  }
+
+  async "test a value callback error with a read-only message is still reported"() {
+    await this.renderFixture('<div data-controller="frozen"></div>')
+
+    this.assertHandled([['Error invoking "countValueChanged"', "frozen error", "frozen"]])
+    this.assert.strictEqual(this.handled[0].error, frozenValueError)
   }
 
   assertHandled(expected: [string, string, string][]) {
