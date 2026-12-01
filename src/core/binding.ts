@@ -124,9 +124,17 @@ export class Binding {
   }
 }
 
-// `instanceof Element` is false for an element whose JavaScript wrapper belongs to another window,
-// such as an element that code in a parent window read or created and then put in an iframe that
-// runs this application. Node types are the same in every window.
 function isElement(target: EventTarget | null): target is Element {
-  return (target as Node | null)?.nodeType === Node.ELEMENT_NODE
+  if (target instanceof Element) return true
+
+  // Use the native getter for elements from another window. Named form controls can shadow nodeType.
+  try {
+    return (
+      target !== null &&
+      "nodeType" in target &&
+      Object.getOwnPropertyDescriptor(Node.prototype, "nodeType")?.get?.call(target) === Node.ELEMENT_NODE
+    )
+  } catch {
+    return false
+  }
 }
