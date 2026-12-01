@@ -42,7 +42,7 @@ When a controller becomes connected, Stimulus calls its `connect()` method.
 
 ### Actions
 
-Stimulus starts listening for a controller's [actions](/reference/actions) when the controller connects, immediately before calling its `connect()` method. The `initialize()` method runs earlier, before any of the controller's actions are bound.
+Stimulus starts listening for a controller's [actions](/reference/actions) when the controller connects, before calling its `connect()` method. The `initialize()` method runs earlier, before any of the controller's actions are bound.
 
 This means that events dispatched synchronously from `initialize()`, for example with [`this.dispatch()`](/reference/controllers#cross-controller-coordination-with-events), won't invoke actions that route to the same controller. Dispatch them from `connect()` instead:
 
