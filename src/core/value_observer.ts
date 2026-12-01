@@ -1,25 +1,28 @@
 import { Context } from "./context"
 import { StringMapObserver, StringMapObserverDelegate } from "../mutation-observers"
 import { foldsAttributeNames, lowercaseASCII } from "../mutation-observers/attribute_name"
-import { ValueDescriptor } from "./value_properties"
+import { ValueDescriptor, ValueDescriptorMap } from "./value_properties"
 import { capitalize } from "./string_helpers"
 
 export class ValueObserver implements StringMapObserverDelegate {
   readonly context: Context
   readonly receiver: any
   private stringMapObserver: StringMapObserver
-  private valueDescriptorMap: { [attributeName: string]: ValueDescriptor }
-  private lowercaseValueDescriptorMap: { [attributeName: string]: ValueDescriptor }
+  private valueDescriptorMap: ValueDescriptorMap
+  private lowercaseValueDescriptorMap?: ValueDescriptorMap
 
   constructor(context: Context, receiver: any) {
     this.context = context
     this.receiver = receiver
     this.stringMapObserver = new StringMapObserver(this.element, this)
     this.valueDescriptorMap = (this.controller as any).valueDescriptorMap
-    this.lowercaseValueDescriptorMap = Object.create(null)
 
     for (const attributeName of Object.keys(this.valueDescriptorMap)) {
-      this.lowercaseValueDescriptorMap[lowercaseASCII(attributeName)] = this.valueDescriptorMap[attributeName]
+      const lowercaseName = lowercaseASCII(attributeName)
+      if (lowercaseName !== attributeName) {
+        const lowercaseMap = (this.lowercaseValueDescriptorMap ??= Object.create(null))
+        lowercaseMap[lowercaseName] = this.valueDescriptorMap[attributeName]
+      }
     }
   }
 
@@ -113,8 +116,11 @@ export class ValueObserver implements StringMapObserverDelegate {
   private valueDescriptorForAttribute(attributeName: string): ValueDescriptor | undefined {
     if (attributeName in this.valueDescriptorMap) {
       return this.valueDescriptorMap[attributeName]
-    } else if (attributeName in this.lowercaseValueDescriptorMap && foldsAttributeNames(this.element)) {
-      return this.lowercaseValueDescriptorMap[attributeName]
+    }
+
+    const descriptor = this.lowercaseValueDescriptorMap?.[attributeName]
+    if (descriptor && foldsAttributeNames(this.element)) {
+      return descriptor
     }
   }
 
