@@ -30,9 +30,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
     this.outletObserver = new OutletObserver(this, this)
 
     try {
-      Promise
-        .resolve(this.controller.initialize())
-        .catch(error => this.handleError(error, "initializing controller"))
+      this.controller.initialize()
       this.logDebugActivity("initialize")
     } catch (error: any) {
       this.handleError(error, "initializing controller")
@@ -46,9 +44,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
     this.outletObserver.start()
 
     try {
-      Promise
-        .resolve(this.controller.connect())
-        .catch(error => this.handleError(error, "connecting controller"))
+      this.controller.connect()
       this.logDebugActivity("connect")
     } catch (error: any) {
       this.handleError(error, "connecting controller")
@@ -61,9 +57,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
 
   disconnect() {
     try {
-      Promise
-        .resolve(this.controller.disconnect())
-        .catch(error => this.handleError(error, "disconnecting controller"))
+      this.controller.disconnect()
       this.logDebugActivity("disconnect")
     } catch (error: any) {
       this.handleError(error, "disconnecting controller")
