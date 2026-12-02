@@ -80,6 +80,20 @@ export default class AttributeObserverTests extends ObserverTestCase implements 
     this.assert.deepEqual(this.calls, [["elementMatchedAttribute", this.outerElement, this.attributeName]])
   }
 
+  async "test ignores other attributes on a form with a named ownerDocument control"() {
+    const form = document.createElement("form")
+    form.innerHTML = `<input name="ownerDocument">`
+    form.setAttribute(this.attributeName, "")
+    await this.appendChild(this.fixtureElement, form)
+
+    await this.setAttribute(form, "data-else", "")
+
+    this.assert.deepEqual(this.calls, [
+      ["elementMatchedAttribute", this.outerElement, this.attributeName],
+      ["elementMatchedAttribute", form, this.attributeName],
+    ])
+  }
+
   async "test observes removal of nested matched element HTML"() {
     const { innerElement, outerElement } = this
 
