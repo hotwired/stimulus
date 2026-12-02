@@ -133,8 +133,14 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
 
   invokeControllerMethod(methodName: string, ...args: any[]) {
     const controller: any = this.controller
-    if (typeof controller[methodName] == "function") {
-      controller[methodName](...args)
+
+    try {
+      const method = controller[methodName]
+      if (typeof method == "function") {
+        Reflect.apply(method, controller, args)
+      }
+    } catch (error: any) {
+      this.handleError(error, `invoking "${methodName}"`)
     }
   }
 }

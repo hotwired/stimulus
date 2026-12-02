@@ -89,12 +89,11 @@ export class ValueObserver implements StringMapObserverDelegate {
 
   private invokeChangedCallback(name: string, rawValue: string, rawOldValue: string | undefined) {
     const changedMethodName = `${name}Changed`
-    const changedMethod = this.receiver[changedMethodName]
 
-    if (typeof changedMethod == "function") {
-      const descriptor = this.valueDescriptorNameMap[name]
-
-      try {
+    try {
+      const changedMethod = this.receiver[changedMethodName]
+      if (typeof changedMethod == "function") {
+        const descriptor = this.valueDescriptorNameMap[name]
         const value = descriptor.reader(rawValue)
         let oldValue = rawOldValue
 
@@ -103,13 +102,17 @@ export class ValueObserver implements StringMapObserverDelegate {
         }
 
         changedMethod.call(this.receiver, value, oldValue)
-      } catch (error) {
-        if (error instanceof TypeError) {
-          error.message = `Stimulus Value "${this.context.identifier}.${descriptor.name}" - ${error.message}`
-        }
-
-        throw error
       }
+    } catch (error: any) {
+      try {
+        if (error instanceof TypeError) {
+          error.message = `Stimulus Value "${this.context.identifier}.${name}" - ${error.message}`
+        }
+      } catch {
+        // Formatting an error must not suppress the original report.
+      }
+
+      this.context.handleError(error, `invoking "${changedMethodName}"`)
     }
   }
 
