@@ -75,13 +75,20 @@ export class Binding {
   private invokeWithEvent(event: ActionEvent) {
     const { target, currentTarget } = event
     try {
-      this.method.call(this.controller, event)
+      const result = this.method.call(this.controller, event)
+      if (result != null && (typeof result == "object" || typeof result == "function")) {
+        Promise.resolve(result).catch((error) => this.handleActionError(error, event))
+      }
       this.context.logDebugActivity(this.methodName, { event, target, currentTarget, action: this.methodName })
     } catch (error: any) {
-      const { identifier, controller, element, index } = this
-      const detail = { identifier, controller, element, index, event }
-      this.context.handleError(error, `invoking action "${this.action}"`, detail)
+      this.handleActionError(error, event)
     }
+  }
+
+  private handleActionError(error: Error, event: ActionEvent) {
+    const { identifier, controller, element, index } = this
+    const detail = { identifier, controller, element, index, event }
+    this.context.handleError(error, `invoking action "${this.action}"`, detail)
   }
 
   private willBeInvokedByEvent(event: Event): boolean {
