@@ -100,7 +100,7 @@ export class Binding {
 
     if (this.element === eventTarget) {
       return true
-    } else if (eventTarget instanceof Element && Node.prototype.contains.call(this.element, eventTarget)) {
+    } else if (isElement(eventTarget) && Node.prototype.contains.call(this.element, eventTarget)) {
       return this.scope.containsElement(eventTarget)
     } else {
       return this.scope.containsElement(this.action.element)
@@ -121,5 +121,20 @@ export class Binding {
 
   private get scope(): Scope {
     return this.context.scope
+  }
+}
+
+function isElement(target: EventTarget | null): target is Element {
+  if (target instanceof Element) return true
+
+  // Use the native getter for elements from another window. Named form controls can shadow nodeType.
+  try {
+    return (
+      target !== null &&
+      "nodeType" in target &&
+      Object.getOwnPropertyDescriptor(Node.prototype, "nodeType")?.get?.call(target) === Node.ELEMENT_NODE
+    )
+  } catch {
+    return false
   }
 }
