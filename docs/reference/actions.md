@@ -278,9 +278,11 @@ It's common for any given element to have many actions. For example, the followi
 <input type="text" data-action="focus->field#highlight input->search#update">
 ```
 
-When actions on the same element share a listener for an event, Stimulus invokes them from left to right in the order that their descriptors appear. Different native listener options, such as `:capture`, `:once`, `:passive`, and `:!passive`, can put actions in separate listeners. Actions using `:once` with different sets of options also use separate listeners. The browser determines the order between listeners.
+When an element has more than one action for the same event, Stimulus invokes the actions from left to right in the order that their descriptors appear.
 
-Call `Event#stopImmediatePropagation()` within an action to stop the remaining actions for the event:
+If any of those actions use `:capture`, `:once`, `:passive`, or `:!passive`, actions with different options can run in a different order. Use the same options on those actions when their order matters.
+
+The action chain can be stopped at any point by calling `Event#stopImmediatePropagation()` within an action. Any remaining actions for the event will be ignored.
 
 ```javascript
 highlight(event) {
