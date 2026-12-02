@@ -280,7 +280,9 @@ It's common for any given element to have many actions. For example, the followi
 
 When an element has more than one action for the same event, Stimulus invokes the actions from left to right in the order that their descriptors appear.
 
-The action chain can be stopped at any point by calling `Event#stopImmediatePropagation()` within an action. Any additional actions to the right will be ignored:
+If any of those actions use `:capture`, `:once`, `:passive`, or `:!passive`, actions with different options can run in a different order. Use the same options on those actions when their order matters.
+
+The action chain can be stopped at any point by calling `Event#stopImmediatePropagation()` within an action. Any remaining actions for the event will be ignored.
 
 ```javascript
 highlight(event) {
