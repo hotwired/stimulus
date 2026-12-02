@@ -79,6 +79,47 @@ class CallbackGetterController extends Controller {
   }
 }
 
+class AsyncCallbacksController extends Controller {
+  static targets = ["item"]
+  static outlets = ["item"]
+  static values = { count: Number }
+
+  readonly valueError = new TypeError("async count callback")
+  readonly targetConnectedError = new Error("async target connected callback")
+  readonly targetDisconnectedError = new Error("async target disconnected callback")
+  readonly outletConnectedError = new Error("async outlet connected callback")
+  readonly outletDisconnectedError = new Error("async outlet disconnected callback")
+
+  countValueChanged(value: number) {
+    if (value) return rejectCallback(this.valueError)
+  }
+
+  itemTargetConnected() {
+    return rejectCallback(this.targetConnectedError)
+  }
+
+  itemTargetDisconnected() {
+    return rejectCallback(this.targetDisconnectedError)
+  }
+
+  itemOutletConnected() {
+    return rejectCallback(this.outletConnectedError)
+  }
+
+  itemOutletDisconnected() {
+    return rejectCallback(this.outletDisconnectedError)
+  }
+}
+
+function rejectCallback(error: Error) {
+  const result = Promise.resolve().then(() => {
+    throw error
+  })
+  // Keep the rejection from reaching the browser if Stimulus fails to observe the returned promise.
+  void result.catch(() => {})
+  return result
+}
+
 export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
   setupApplication() {
     log.length = 0
@@ -88,6 +129,7 @@ export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
     this.application.register("outlets", OutletsController)
     this.application.register("item", Controller)
     this.application.register("getter", CallbackGetterController)
+    this.application.register("async-callbacks", AsyncCallbacksController)
   }
 
   async "test an error in a target connected callback does not stop the controller from connecting"() {
@@ -218,6 +260,66 @@ export default class ErrorHandlerCallbackTests extends ApplicationTestCase {
       },
     })
     await this.assertReportsValueCallbackError(error)
+  }
+
+  async "test an asynchronous value callback rejection is reported with the value name"() {
+    await this.renderFixture('<div data-controller="async-callbacks" id="host"></div>')
+    await this.setAttribute("#host", "data-async-callbacks-count-value", "1")
+
+    const controller = this.asyncController
+    this.assertAsyncHandled(controller, [["countValueChanged", controller.valueError]])
+    this.assert.strictEqual(
+      controller.valueError.message,
+      'Stimulus Value "async-callbacks.countValue" - async count callback'
+    )
+  }
+
+  async "test asynchronous target connected and disconnected callback rejections are reported"() {
+    await this.renderFixture(`
+      <div data-controller="async-callbacks" id="host">
+        <div data-async-callbacks-target="item" id="target"></div>
+      </div>
+    `)
+    const controller = this.asyncController
+    this.assertAsyncHandled(controller, [["itemTargetConnected", controller.targetConnectedError]])
+
+    await this.remove("#target")
+    this.assertAsyncHandled(controller, [
+      ["itemTargetConnected", controller.targetConnectedError],
+      ["itemTargetDisconnected", controller.targetDisconnectedError],
+    ])
+  }
+
+  async "test asynchronous outlet connected and disconnected callback rejections are reported"() {
+    await this.renderFixture(`
+      <div data-controller="async-callbacks" data-async-callbacks-item-outlet="#outlet" id="host"></div>
+      <div data-controller="item" id="outlet"></div>
+    `)
+    const controller = this.asyncController
+    this.assertAsyncHandled(controller, [["itemOutletConnected", controller.outletConnectedError]])
+
+    await this.removeAttribute("#outlet", "data-controller")
+    this.assertAsyncHandled(controller, [
+      ["itemOutletConnected", controller.outletConnectedError],
+      ["itemOutletDisconnected", controller.outletDisconnectedError],
+    ])
+  }
+
+  private assertAsyncHandled(controller: AsyncCallbacksController, expected: [string, Error][]) {
+    this.assert.strictEqual(this.handled.length, expected.length)
+    expected.forEach(([callback, error], index) => {
+      const report = this.handled[index]
+      this.assert.strictEqual(report?.error, error)
+      this.assert.strictEqual(report?.message, `Error invoking "${callback}"`)
+      this.assert.strictEqual(report?.detail.identifier, "async-callbacks")
+      this.assert.strictEqual(report?.detail.controller, controller)
+      this.assert.strictEqual(report?.detail.element, controller.element)
+    })
+  }
+
+  private get asyncController(): AsyncCallbacksController {
+    const host = this.findElement("#host")
+    return this.application.getControllerForElementAndIdentifier(host, "async-callbacks") as AsyncCallbacksController
   }
 
   private async assertReportsValueCallbackError(error: TypeError) {
