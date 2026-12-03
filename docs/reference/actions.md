@@ -326,6 +326,7 @@ Data attribute                                  | Param                | Type
 `data-item-payload-param='{"value":"1234567"}'` | `{ value: 1234567 }` | Object
 `data-item-active-param="true"`                 | `true`               | Boolean
 
+To preserve every digit of a large numeric ID, enclose it in double quotes inside the attribute value. For example, `data-item-id-param='"676280779033907854"'` passes the string `"676280779033907854"` in `event.params.id`.
 
 <br>Consider this setup:
 
