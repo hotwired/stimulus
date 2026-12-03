@@ -143,6 +143,8 @@ Outlet callbacks are specially named functions called by Stimulus to let you res
 
 To observe outlet changes, define a function named `[name]OutletConnected()` or `[name]OutletDisconnected()`.
 
+`[name]OutletConnected()` can run before the outlet controller's own `connect()` callback.
+
 ```js
 // chat_controller.js
 
