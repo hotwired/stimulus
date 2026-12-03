@@ -12,10 +12,15 @@ jobs:
       - uses: browser-actions/setup-chrome@v1
       - uses: browser-actions/setup-firefox@v1
 
+      - name: Install Yarn Classic
+        run: |
+          npm install --global --prefix "$RUNNER_TEMP/yarn-classic" yarn@1.22.22
+          printf '%s\n' "$RUNNER_TEMP/yarn-classic/bin" >> "$GITHUB_PATH"
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
           cache: 'yarn'
 
       - name: Install Dependencies
