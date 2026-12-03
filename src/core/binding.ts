@@ -3,6 +3,7 @@ import { ActionEvent } from "./action_event"
 import { keyboardEventNames } from "./action_descriptor"
 import { Context } from "./context"
 import { Controller } from "./controller"
+import { promiseForResult } from "./error_handler"
 import { Scope } from "./scope"
 export class Binding {
   readonly context: Context
@@ -76,9 +77,7 @@ export class Binding {
     const { target, currentTarget } = event
     try {
       const result = this.method.call(this.controller, event)
-      if (result != null && (typeof result == "object" || typeof result == "function")) {
-        Promise.resolve(result).catch((error) => this.handleActionError(error, event))
-      }
+      promiseForResult(result)?.catch((error) => this.handleActionError(error, event))
       this.context.logDebugActivity(this.methodName, { event, target, currentTarget, action: this.methodName })
     } catch (error: any) {
       this.handleActionError(error, event)

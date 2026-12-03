@@ -1,4 +1,5 @@
 import { Context } from "./context"
+import { promiseForResult } from "./error_handler"
 import { StringMapObserver, StringMapObserverDelegate } from "../mutation-observers"
 import { foldsAttributeNames, lowercaseASCII } from "../mutation-observers/attribute_name"
 import { ValueDescriptor, ValueDescriptorMap } from "./value_properties"
@@ -101,19 +102,24 @@ export class ValueObserver implements StringMapObserverDelegate {
           oldValue = descriptor.reader(rawOldValue)
         }
 
-        changedMethod.call(this.receiver, value, oldValue)
+        const result = changedMethod.call(this.receiver, value, oldValue)
+        promiseForResult(result)?.catch((error) => this.handleChangedCallbackError(error, name))
       }
     } catch (error: any) {
-      try {
-        if (error instanceof TypeError) {
-          error.message = `Stimulus Value "${this.context.identifier}.${name}" - ${error.message}`
-        }
-      } catch {
-        // Formatting an error must not suppress the original report.
-      }
-
-      this.context.handleError(error, `invoking "${changedMethodName}"`)
+      this.handleChangedCallbackError(error, name)
     }
+  }
+
+  private handleChangedCallbackError(error: Error, name: string) {
+    try {
+      if (error instanceof TypeError) {
+        error.message = `Stimulus Value "${this.context.identifier}.${name}" - ${error.message}`
+      }
+    } catch {
+      // Formatting an error must not suppress the original report.
+    }
+
+    this.context.handleError(error, `invoking "${name}Changed"`)
   }
 
   private valueDescriptorForAttribute(attributeName: string): ValueDescriptor | undefined {

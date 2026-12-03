@@ -98,7 +98,8 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
   }
 
   "test object values"() {
-    this.assert.deepEqual(this.controller.optionsValue, { one: [2, 3] })
+    const originalOptions = this.controller.optionsValue
+    this.assert.deepEqual(originalOptions, { one: [2, 3] })
 
     this.controller.optionsValue["one"] = 0
     this.assert.deepEqual(this.controller.optionsValue, { one: [2, 3] })
@@ -112,6 +113,9 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
 
     this.controller.optionsValue = [] as any
     this.assert.throws(() => this.controller.optionsValue)
+
+    // Restore the value before the observer can deliver an invalid value to the change callback.
+    this.controller.optionsValue = originalOptions
   }
 
   "test accessing a string value returns the empty string when the attribute is missing"() {
