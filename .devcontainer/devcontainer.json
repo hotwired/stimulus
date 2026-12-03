@@ -3,9 +3,13 @@
   "build": {
     "dockerfile": "Dockerfile"
   },
-  "postCreateCommand": "yarn install",
+  "init": true,
+  "remoteUser": "node",
+  "postCreateCommand": "yarn install --frozen-lockfile",
+  "forwardPorts": [9000],
   "containerEnv": {
-    "CHROME_BIN": "/usr/bin/chromium"
+    "CHROME_BIN": "/usr/bin/chromium",
+    "FIREFOX_BIN": "/usr/bin/firefox-esr"
   },
   "customizations": {
     "vscode": {
