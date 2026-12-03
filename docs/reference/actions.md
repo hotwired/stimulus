@@ -373,3 +373,5 @@ upvote({ params: { id, url } }) {
   console.log(url) // "/votes"
 }
 ```
+
+If an action needs its parameters after an `await` or in a callback that runs later, capture them when the action starts, as in the examples above. Stimulus can replace `event.params` as it processes other actions for the same event.
