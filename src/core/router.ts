@@ -71,7 +71,7 @@ export class Router implements ScopeObserverDelegate {
   getContextForElementAndIdentifier(element: Element, identifier: string) {
     const module = this.modulesByIdentifier.get(identifier)
     if (module) {
-      return module.contexts.find((context) => context.element == element)
+      return module.getConnectedContextForElement(element)
     }
   }
 
@@ -79,7 +79,7 @@ export class Router implements ScopeObserverDelegate {
     const scope = this.scopeObserver.parseValueForElementAndIdentifier(element, identifier)
 
     if (scope) {
-      this.scopeObserver.elementMatchedValue(scope.element, scope)
+      if (!this.scopesByIdentifier.has(identifier, scope)) this.scopeObserver.connectScopeBeforeObservation(scope)
     } else {
       console.error(`Couldn't find or create scope for identifier: "${identifier}" and element:`, element)
     }

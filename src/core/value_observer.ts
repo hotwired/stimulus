@@ -1,19 +1,30 @@
 import { Context } from "./context"
+import { promiseForResult } from "./error_handler"
 import { StringMapObserver, StringMapObserverDelegate } from "../mutation-observers"
-import { ValueDescriptor } from "./value_properties"
+import { foldsAttributeNames, lowercaseASCII } from "../mutation-observers/attribute_name"
+import { ValueDescriptor, ValueDescriptorMap } from "./value_properties"
 import { capitalize } from "./string_helpers"
 
 export class ValueObserver implements StringMapObserverDelegate {
   readonly context: Context
   readonly receiver: any
   private stringMapObserver: StringMapObserver
-  private valueDescriptorMap: { [attributeName: string]: ValueDescriptor }
+  private valueDescriptorMap: ValueDescriptorMap
+  private lowercaseValueDescriptorMap?: ValueDescriptorMap
 
   constructor(context: Context, receiver: any) {
     this.context = context
     this.receiver = receiver
     this.stringMapObserver = new StringMapObserver(this.element, this)
     this.valueDescriptorMap = (this.controller as any).valueDescriptorMap
+
+    for (const attributeName of Object.keys(this.valueDescriptorMap)) {
+      const lowercaseName = lowercaseASCII(attributeName)
+      if (lowercaseName !== attributeName) {
+        const lowercaseMap = (this.lowercaseValueDescriptorMap ??= Object.create(null))
+        lowercaseMap[lowercaseName] = this.valueDescriptorMap[attributeName]
+      }
+    }
   }
 
   start() {
@@ -36,13 +47,11 @@ export class ValueObserver implements StringMapObserverDelegate {
   // String map observer delegate
 
   getStringMapKeyForAttribute(attributeName: string) {
-    if (attributeName in this.valueDescriptorMap) {
-      return this.valueDescriptorMap[attributeName].name
-    }
+    return this.valueDescriptorForAttribute(attributeName)?.name
   }
 
   stringMapKeyAdded(key: string, attributeName: string) {
-    const descriptor = this.valueDescriptorMap[attributeName]
+    const descriptor = this.valueDescriptorForAttribute(attributeName)!
 
     if (!this.hasValue(key)) {
       this.invokeChangedCallback(key, descriptor.writer(this.receiver[key]), descriptor.writer(descriptor.defaultValue))
@@ -81,12 +90,11 @@ export class ValueObserver implements StringMapObserverDelegate {
 
   private invokeChangedCallback(name: string, rawValue: string, rawOldValue: string | undefined) {
     const changedMethodName = `${name}Changed`
-    const changedMethod = this.receiver[changedMethodName]
 
-    if (typeof changedMethod == "function") {
-      const descriptor = this.valueDescriptorNameMap[name]
-
-      try {
+    try {
+      const changedMethod = this.receiver[changedMethodName]
+      if (typeof changedMethod == "function") {
+        const descriptor = this.valueDescriptorNameMap[name]
         const value = descriptor.reader(rawValue)
         let oldValue = rawOldValue
 
@@ -94,14 +102,34 @@ export class ValueObserver implements StringMapObserverDelegate {
           oldValue = descriptor.reader(rawOldValue)
         }
 
-        changedMethod.call(this.receiver, value, oldValue)
-      } catch (error) {
-        if (error instanceof TypeError) {
-          error.message = `Stimulus Value "${this.context.identifier}.${descriptor.name}" - ${error.message}`
-        }
-
-        throw error
+        const result = changedMethod.call(this.receiver, value, oldValue)
+        promiseForResult(result)?.catch((error) => this.handleChangedCallbackError(error, name))
       }
+    } catch (error: any) {
+      this.handleChangedCallbackError(error, name)
+    }
+  }
+
+  private handleChangedCallbackError(error: Error, name: string) {
+    try {
+      if (error instanceof TypeError) {
+        error.message = `Stimulus Value "${this.context.identifier}.${name}" - ${error.message}`
+      }
+    } catch {
+      // Formatting an error must not suppress the original report.
+    }
+
+    this.context.handleError(error, `invoking "${name}Changed"`)
+  }
+
+  private valueDescriptorForAttribute(attributeName: string): ValueDescriptor | undefined {
+    if (attributeName in this.valueDescriptorMap) {
+      return this.valueDescriptorMap[attributeName]
+    }
+
+    const descriptor = this.lowercaseValueDescriptorMap?.[attributeName]
+    if (descriptor && foldsAttributeNames(this.element)) {
+      return descriptor
     }
   }
 

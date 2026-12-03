@@ -1,6 +1,7 @@
 import { ErrorHandler } from "./error_handler"
 import { Schema } from "./schema"
 import { Scope } from "./scope"
+import { tokenize } from "./string_helpers"
 import { Token, ValueListObserver, ValueListObserverDelegate } from "../mutation-observers"
 
 export interface ScopeObserverDelegate extends ErrorHandler {
@@ -16,6 +17,7 @@ export class ScopeObserver implements ValueListObserverDelegate<Scope> {
   private valueListObserver: ValueListObserver<Scope>
   private scopesByIdentifierByElement: WeakMap<Element, Map<string, Scope>>
   private scopeReferenceCounts: WeakMap<Scope, number>
+  private readonly scopesPendingObservation = new Set<Scope>()
 
   constructor(element: Element, schema: Schema, delegate: ScopeObserverDelegate) {
     this.element = element
@@ -57,7 +59,17 @@ export class ScopeObserver implements ValueListObserverDelegate<Scope> {
     return scope
   }
 
+  connectScopeBeforeObservation(scope: Scope) {
+    if (Node.prototype.contains.call(this.element, scope.element)) {
+      if (!this.scopesPendingObservation.size) queueMicrotask(() => this.reconcileScopesPendingObservation())
+      this.scopesPendingObservation.add(scope)
+    }
+
+    this.delegate.scopeConnected(scope)
+  }
+
   elementMatchedValue(element: Element, value: Scope) {
+    this.scopesPendingObservation.delete(value)
     const referenceCount = (this.scopeReferenceCounts.get(value) || 0) + 1
     this.scopeReferenceCounts.set(value, referenceCount)
     if (referenceCount == 1) {
@@ -71,6 +83,19 @@ export class ScopeObserver implements ValueListObserverDelegate<Scope> {
       this.scopeReferenceCounts.set(value, referenceCount - 1)
       if (referenceCount == 1) {
         this.delegate.scopeDisconnected(value)
+      }
+    }
+  }
+
+  private reconcileScopesPendingObservation() {
+    const scopes = Array.from(this.scopesPendingObservation)
+    this.scopesPendingObservation.clear()
+
+    // Lifecycle callbacks can remove a scope before any controller token is observed to track its disconnection.
+    for (const scope of scopes) {
+      const identifiers = tokenize(scope.element.getAttribute(this.controllerAttribute) || "")
+      if (!Node.prototype.contains.call(this.element, scope.element) || !identifiers.includes(scope.identifier)) {
+        this.delegate.scopeDisconnected(scope)
       }
     }
   }

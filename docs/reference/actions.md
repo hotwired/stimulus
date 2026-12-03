@@ -99,17 +99,26 @@ page_down | PageDown
 [a-z]     | [a-z]
 [0-9]     | [0-9]
 
-If you need to support other keys, you can customize the modifiers using a custom schema.
+To filter by another key, add a mapping to `keyMappings` in a custom schema.
 
 ```javascript
 import { Application, defaultSchema } from "@hotwired/stimulus"
 
 const customSchema = {
   ...defaultSchema,
-  keyMappings: { ...defaultSchema.keyMappings, at: "@" },
+  keyMappings: { ...defaultSchema.keyMappings, rename: "F2" },
 }
 
 const app = Application.start(document.documentElement, customSchema)
+```
+
+Use `rename` as the key filter. With the button focused, pressing `F2` invokes the same action as activating the button.
+
+```html
+<button type="button" data-controller="file" aria-keyshortcuts="F2"
+        data-action="click->file#rename keydown.rename->file#rename">
+  Rename Report.pdf
+</button>
 ```
 
 If you want to subscribe to a compound filter using a modifier key, you can write it like `ctrl+a`.
@@ -271,7 +280,9 @@ It's common for any given element to have many actions. For example, the followi
 
 When an element has more than one action for the same event, Stimulus invokes the actions from left to right in the order that their descriptors appear.
 
-The action chain can be stopped at any point by calling `Event#stopImmediatePropagation()` within an action. Any additional actions to the right will be ignored:
+If any of those actions use `:capture`, `:once`, `:passive`, or `:!passive`, actions with different options can run in a different order. Use the same options on those actions when their order matters.
+
+The action chain can be stopped at any point by calling `Event#stopImmediatePropagation()` within an action. Any remaining actions for the event will be ignored.
 
 ```javascript
 highlight(event) {
@@ -315,6 +326,7 @@ Data attribute                                  | Param                | Type
 `data-item-payload-param='{"value":"1234567"}'` | `{ value: 1234567 }` | Object
 `data-item-active-param="true"`                 | `true`               | Boolean
 
+To preserve every digit of a large numeric ID, enclose it in double quotes inside the attribute value. For example, `data-item-id-param='"676280779033907854"'` passes the string `"676280779033907854"` in `event.params.id`.
 
 <br>Consider this setup:
 
@@ -361,3 +373,5 @@ upvote({ params: { id, url } }) {
   console.log(url) // "/votes"
 }
 ```
+
+If an action needs its parameters after an `await` or in a callback that runs later, capture them when the action starts, as in the examples above. Stimulus can replace `event.params` as it processes other actions for the same event.

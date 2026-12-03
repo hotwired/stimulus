@@ -139,9 +139,11 @@ this.userStatusOutletElements.map(status => status.hasAttribute("selected"))
 
 ## Outlet Callbacks
 
-Outlet callbacks are specially named functions called by Stimulus to let you respond to whenever an outlet is added or removed from the page.
+Outlet callbacks let a controller respond when it gains or loses an outlet. Changing the outlet selector can trigger these callbacks even when both elements stay in the document.
 
 To observe outlet changes, define a function named `[name]OutletConnected()` or `[name]OutletDisconnected()`.
+
+`[name]OutletConnected()` can run before the outlet controller's own `connect()` callback.
 
 ```js
 // chat_controller.js
