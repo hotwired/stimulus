@@ -57,6 +57,10 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
     this.outletObserver.refresh()
   }
 
+  processPendingActionMutations() {
+    this.bindingObserver.processPendingMutations()
+  }
+
   disconnect() {
     try {
       const result = this.controller.disconnect()
