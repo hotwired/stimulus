@@ -37,6 +37,10 @@ export class BindingObserver implements ValueListObserverDelegate<Action> {
     }
   }
 
+  processPendingMutations() {
+    this.valueListObserver?.processPendingMutations()
+  }
+
   get element() {
     return this.context.element
   }
