@@ -5,6 +5,7 @@ import { Context } from "./context"
 import { Controller } from "./controller"
 
 import { readInheritableStaticArrayValues } from "./inheritable_statics"
+import { tokenize } from "./string_helpers"
 
 type OutletObserverDetails = { outletName: string }
 
@@ -92,7 +93,8 @@ export class OutletObserver implements AttributeObserverDelegate, SelectorObserv
   selectorMatchElement(element: Element, { outletName }: OutletObserverDetails) {
     const selector = this.selector(outletName)
     const hasOutlet = this.hasOutlet(element, outletName)
-    const hasOutletController = element.matches(`[${this.schema.controllerAttribute}~=${outletName}]`)
+    const controllerAttribute = element.getAttribute(this.schema.controllerAttribute) || ""
+    const hasOutletController = tokenize(controllerAttribute).includes(outletName)
 
     if (selector) {
       return hasOutlet && hasOutletController && element.matches(selector)
