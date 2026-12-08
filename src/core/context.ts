@@ -1,5 +1,6 @@
 import { Application } from "./application"
 import { BindingObserver } from "./binding_observer"
+import { ChangeObserver, ChangeObserverDelegate } from "./change_observer"
 import { Controller } from "./controller"
 import { Dispatcher } from "./dispatcher"
 import { ErrorHandler, promiseForResult } from "./error_handler"
@@ -11,7 +12,7 @@ import { TargetObserver, TargetObserverDelegate } from "./target_observer"
 import { OutletObserver, OutletObserverDelegate } from "./outlet_observer"
 import { namespaceCamelize } from "./string_helpers"
 
-export class Context implements ErrorHandler, TargetObserverDelegate, OutletObserverDelegate {
+export class Context implements ErrorHandler, TargetObserverDelegate, OutletObserverDelegate, ChangeObserverDelegate {
   readonly module: Module
   readonly scope: Scope
   readonly controller: Controller
@@ -19,6 +20,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
   private valueObserver: ValueObserver
   private targetObserver: TargetObserver
   private outletObserver: OutletObserver
+  private changeObserver: ChangeObserver
 
   constructor(module: Module, scope: Scope) {
     this.module = module
@@ -28,6 +30,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
     this.valueObserver = new ValueObserver(this, this.controller)
     this.targetObserver = new TargetObserver(this, this)
     this.outletObserver = new OutletObserver(this, this)
+    this.changeObserver = new ChangeObserver(this, this)
 
     try {
       const result = this.controller.initialize()
@@ -41,6 +44,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
   connect() {
     this.bindingObserver.start()
     this.valueObserver.start()
+    this.changeObserver.start()
     this.targetObserver.start()
     this.outletObserver.start()
 
@@ -66,6 +70,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
       this.handleError(error, "disconnecting controller")
     }
 
+    this.changeObserver.stop()
     this.outletObserver.stop()
     this.targetObserver.stop()
     this.valueObserver.stop()
@@ -116,10 +121,22 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
 
   targetConnected(element: Element, name: string) {
     this.invokeControllerMethod(`${name}TargetConnected`, element)
+    this.changeObserver.observeTarget(element, name)
   }
 
   targetDisconnected(element: Element, name: string) {
+    this.changeObserver.unobserveTarget(element, name)
     this.invokeControllerMethod(`${name}TargetDisconnected`, element)
+  }
+
+  // Change observer delegate
+
+  elementChanged(entries: MutationRecord[]) {
+    this.invokeControllerMethod("elementChanged", entries)
+  }
+
+  targetChanged(name: string, entries: MutationRecord[]) {
+    this.invokeControllerMethod(`${name}TargetChanged`, entries)
   }
 
   // Outlet observer delegate

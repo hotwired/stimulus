@@ -119,6 +119,24 @@ export default class extends Controller {
 the scenes are paused. This means that if a callback add or removes a target
 with a matching name, the corresponding callback _will not_ be invoked again.
 
+## Changed Callbacks
+
+Define a method `[name]TargetChanged` in the controller, where `[name]` is the name of the target you want to observe for changes. Stimulus invokes it any time a target element's attributes, text, or descendants change, passing an array of [`MutationRecord`](https://developer.mozilla.org/en-US/docs/Web/API/MutationRecord) instances as the first argument.
+
+```js
+export default class extends Controller {
+  static targets = [ "item" ]
+
+  itemTargetChanged(mutations) {
+    for (const mutation of mutations) {
+      console.log(mutation.type, mutation.target)
+    }
+  }
+}
+```
+
+The same pattern is available for the controller's own element through an `elementChanged(mutations)` method. See [Lifecycle Callbacks](/reference/lifecycle-callbacks#changes).
+
 ## Naming Conventions
 
 Always use camelCase to specify target names, since they map directly to properties on your controller:

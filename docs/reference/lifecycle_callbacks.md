@@ -27,6 +27,8 @@ Method       | Invoked by Stimulus…
 ------------ | --------------------
 initialize() | Once, when the controller is first instantiated
 [name]TargetConnected(target: Element) | Anytime a target is connected to the DOM
+[name]TargetChanged(mutations: MutationRecord[]) | Anytime a target element, its attributes, or its descendants change
+elementChanged(mutations: MutationRecord[]) | Anytime the controller element, its attributes, or its descendants change
 connect()    | Anytime the controller is connected to the DOM
 [name]TargetDisconnected(target: Element) | Anytime a target is disconnected from the DOM
 disconnect() | Anytime the controller is disconnected from the DOM
@@ -76,6 +78,32 @@ A target is _connected_ to the document when both of the following conditions ar
 * its identifier is present in the element's `data-{identifier}-target` attribute
 
 When a target becomes connected, Stimulus calls its controller's `[name]TargetConnected()` method, passing the target element as a parameter. The `[name]TargetConnected()` lifecycle callbacks will fire *before* the controller's `connect()` callback.
+
+### Changes
+
+Stimulus observes changes to a controller's element and its targets only when the controller defines the corresponding callback.
+
+When the controller element or any of its descendants change, Stimulus calls the controller's `elementChanged()` method. When a target element or any of its descendants change, Stimulus calls the controller's `[name]TargetChanged()` method. Both methods receive an array of [`MutationRecord`][MutationRecord] instances as their only argument.
+
+```js
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = [ "item" ]
+
+  elementChanged(mutations) {
+    // …
+  }
+
+  itemTargetChanged(mutations) {
+    // …
+  }
+}
+```
+
+Changes are observed from the moment a controller connects until it disconnects, and the callbacks are invoked in batches, after the DOM has been updated. Changes made by the callbacks themselves are reported to the callbacks too, so avoid unconditionally modifying the element or target from within them.
+
+[MutationRecord]: https://developer.mozilla.org/en-US/docs/Web/API/MutationRecord
 
 ## Disconnection
 
