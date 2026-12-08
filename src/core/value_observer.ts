@@ -11,6 +11,7 @@ export class ValueObserver implements StringMapObserverDelegate {
   private stringMapObserver: StringMapObserver
   private valueDescriptorMap: ValueDescriptorMap
   private lowercaseValueDescriptorMap?: ValueDescriptorMap
+  private keysRemovedWhileStarting?: Set<string>
 
   constructor(context: Context, receiver: any) {
     this.context = context
@@ -28,8 +29,13 @@ export class ValueObserver implements StringMapObserverDelegate {
   }
 
   start() {
-    this.stringMapObserver.start()
-    this.invokeChangedCallbacksForDefaultValues()
+    this.keysRemovedWhileStarting = new Set()
+    try {
+      this.stringMapObserver.start()
+      this.invokeChangedCallbacksForDefaultValues(this.keysRemovedWhileStarting)
+    } finally {
+      this.keysRemovedWhileStarting = undefined
+    }
   }
 
   stop() {
@@ -72,6 +78,7 @@ export class ValueObserver implements StringMapObserverDelegate {
 
   stringMapKeyRemoved(key: string, attributeName: string, oldValue: string) {
     const descriptor = this.valueDescriptorNameMap[key]
+    this.keysRemovedWhileStarting?.add(key)
 
     if (this.hasValue(key)) {
       this.invokeChangedCallback(key, descriptor.writer(this.receiver[key]), oldValue)
@@ -80,9 +87,11 @@ export class ValueObserver implements StringMapObserverDelegate {
     }
   }
 
-  private invokeChangedCallbacksForDefaultValues() {
+  // A key removed while the controller was disconnected was already reported by the refresh in
+  // start(), with its previous value; skip it here so the changed callback doesn't fire twice.
+  private invokeChangedCallbacksForDefaultValues(reportedKeys: Set<string>) {
     for (const { key, name, defaultValue, writer } of this.valueDescriptors) {
-      if (defaultValue != undefined && !this.controller.data.has(key)) {
+      if (defaultValue != undefined && !this.controller.data.has(key) && !reportedKeys.has(name)) {
         this.invokeChangedCallback(name, writer(defaultValue), undefined)
       }
     }

@@ -250,6 +250,71 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
     this.assert.deepEqual(this.controller.oldLoggedMissingStringValues, [undefined, "", "hello"])
   }
 
+  async "test changed callbacks fire when an empty value attribute is removed"() {
+    this.controller.missingStringValue = ""
+    await this.nextFrame
+    const count = this.controller.loggedMissingStringValues.length
+
+    this.controller.missingStringValue = undefined as any
+    await this.nextFrame
+
+    this.assert.equal(this.controller.loggedMissingStringValues.length, count + 1)
+    this.assert.equal(this.controller.loggedMissingStringValues[count], "")
+    this.assert.equal(this.controller.oldLoggedMissingStringValues[count], "")
+  }
+
+  async "test reconnecting after an empty value attribute was removed fires one changed callback"() {
+    const controller = this.controller
+    controller.missingStringValue = ""
+    await this.nextFrame
+    const count = controller.loggedMissingStringValues.length
+
+    await this.removeWhileDisconnected(`data-${this.identifier}-missing-string-value`)
+
+    this.assert.equal(controller.loggedMissingStringValues.length, count + 1)
+    this.assert.equal(controller.loggedMissingStringValues[count], "")
+    this.assert.equal(controller.oldLoggedMissingStringValues[count], "")
+  }
+
+  async "test reconnecting after a value attribute was removed fires one changed callback"() {
+    const controller = this.controller
+    const count = controller.loggedNumericValues.length
+
+    await this.removeWhileDisconnected(`data-${this.identifier}-numeric-value`)
+
+    this.assert.equal(controller.loggedNumericValues.length, count + 1)
+    this.assert.equal(controller.loggedNumericValues[count], 0)
+    this.assert.equal(controller.oldLoggedNumericValues[count], 123)
+  }
+
+  async removeWhileDisconnected(attributeName: string) {
+    const element = this.controller.element
+    element.setAttribute("data-controller", "")
+    await this.nextFrame
+    element.removeAttribute(attributeName)
+    element.setAttribute("data-controller", this.identifiers[0])
+    await this.nextFrame
+  }
+
+  async "test changed callbacks fire when an empty JSON value attribute is removed"() {
+    const errors: Error[] = []
+    this.application.handleError = (error: Error) => {
+      errors.push(error)
+    }
+
+    this.set("ids-value", "")
+    await this.nextFrame
+    errors.length = 0
+    const count = this.controller.idsValues.length
+
+    this.element.removeAttribute(this.attr("ids-value"))
+    await this.nextFrame
+
+    this.assert.deepEqual(errors, [])
+    this.assert.deepEqual(this.controller.idsValues.slice(count), [[]])
+    this.assert.deepEqual(this.controller.oldIdsValues.slice(count), [""])
+  }
+
   "test keys may be specified in kebab-case"() {
     this.assert.equal(this.controller.time24hrValue, true)
   }
