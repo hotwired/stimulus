@@ -1,5 +1,0 @@
-#!/bin/sh
-
-# Docker can prevent Chromium from creating its sandbox. Use this launcher
-# only for Karma's local test pages inside the dev container.
-exec /usr/bin/chromium --no-sandbox "$@"

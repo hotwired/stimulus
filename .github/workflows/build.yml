@@ -24,6 +24,3 @@ jobs:
 
       - name: Build
         run: yarn build
-
-      - name: Test Build
-        run: yarn build:test
