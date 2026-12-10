@@ -10,7 +10,7 @@
     "vscode": {
       "settings": {},
       "extensions": [
-        "dbaeumer.vscode-eslint",
+        "oxc.oxc-vscode",
         "esbenp.prettier-vscode"
       ]
     }
