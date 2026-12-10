@@ -40,17 +40,17 @@
     "start:examples": "cd examples && yarn install && node server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "oxlint && prettier --check \"**/*.ts\"",
-    "format": "oxlint --fix && prettier --write \"**/*.ts\""
+    "lint": "oxlint && oxfmt --check",
+    "format": "oxlint --fix && oxfmt"
   },
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-typescript": "^11.1.1",
     "@vitest/browser-playwright": "^5.1.2",
     "concurrently": "^9.1.2",
+    "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "playwright": "^1.65.2",
-    "prettier": "^2.8.8",
     "rollup": "^2.53",
     "rollup-plugin-terser": "^7.0.2",
     "tslib": "^2.5.3",

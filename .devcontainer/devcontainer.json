@@ -10,8 +10,7 @@
     "vscode": {
       "settings": {},
       "extensions": [
-        "oxc.oxc-vscode",
-        "esbenp.prettier-vscode"
+        "oxc.oxc-vscode"
       ]
     }
   }
