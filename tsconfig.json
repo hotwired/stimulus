@@ -1,11 +1,12 @@
 {
   "compilerOptions": {
     "lib": [ "dom", "dom.iterable", "es2015", "scripthost" ],
-    "module": "es2015",
+    "module": "es2020",
     "moduleResolution": "node",
     "noUnusedLocals": true,
     "rootDir": "src",
     "strict": true,
+    "skipLibCheck": true,
     "target": "es2017",
     "removeComments": true,
     "outDir": "dist",

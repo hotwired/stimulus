@@ -1,19 +1,31 @@
+import { describe, it } from "vitest"
+import { Assert } from "./assert"
+
+export { Assert }
+
 export class TestCase {
   readonly assert: Assert
 
-  static defineModule(moduleName: string = this.name, qUnit: QUnit = QUnit) {
-    qUnit.module(moduleName, (_hooks) => {
+  static defineModule(moduleName: string = this.name) {
+    describe(moduleName, () => {
       this.manifest.forEach(([type, name]) => {
         type = this.shouldSkipTest(name) ? "skip" : type
-        const method = (qUnit as any)[type] as Function
         const test = this.getTest(name)
-        method.call(qUnit, name, test)
+
+        if (type == "skip") {
+          it.skip(name, test)
+        } else if (type == "todo") {
+          // QUnit's `todo` expects the test to fail until it's implemented
+          it.fails(name, test)
+        } else {
+          it(name, test)
+        }
       })
     })
   }
 
   static getTest(testName: string) {
-    return async (assert: Assert) => this.runTest(testName, assert)
+    return async () => this.runTest(testName, new Assert())
   }
 
   static runTest(testName: string, assert: Assert) {
@@ -34,7 +46,7 @@ export class TestCase {
   }
 
   static get testPropertyNames(): string[] {
-    return Object.keys(this.prototype).filter((name) => name.match(/^(skip|test|todo) /))
+    return Object.getOwnPropertyNames(this.prototype).filter((name) => name.match(/^(skip|test|todo) /))
   }
 
   constructor(assert: Assert) {
