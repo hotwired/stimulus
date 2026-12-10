@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
-    "lib": [ "dom", "dom.iterable", "es2017", "scripthost" ],
-    "module": "es2020",
-    "moduleResolution": "node",
+    "lib": [ "dom", "es2017" ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "noUnusedLocals": true,
     "rootDir": "src",
     "strict": true,
@@ -10,7 +10,6 @@
     "target": "es2017",
     "removeComments": true,
     "outDir": "dist",
-    "baseUrl": ".",
     "noEmit": false,
     "declaration": false,
     "types": []
