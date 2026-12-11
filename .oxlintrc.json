@@ -6,10 +6,14 @@
   "categories": {
     "correctness": "error"
   },
+  "options": {
+    "typeAware": true,
+    "typeCheck": true
+  },
   "ignorePatterns": [
     "dist/",
     "examples/",
-    "packages/*/dist/"
+    "packages/"
   ],
   "rules": {
     "no-unused-vars": [
@@ -26,6 +30,21 @@
     "typescript/no-wrapper-object-types": "off",
     "typescript/no-empty-object-type": "off",
     "no-eval": "off",
-    "no-unused-expressions": "off"
-  }
+    "no-unused-expressions": "off",
+    "typescript/no-floating-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/no-base-to-string": "error",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/unbound-method": "off"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/tests/**"
+      ],
+      "rules": {
+        "typescript/no-base-to-string": "off"
+      }
+    }
+  ]
 }

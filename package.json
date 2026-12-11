@@ -44,10 +44,12 @@
     "format": "oxlint --fix && oxfmt"
   },
   "devDependencies": {
+    "@types/node": "^22",
     "@vitest/browser-playwright": "^5.1.2",
     "concurrently": "^9.1.2",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
     "playwright": "^1.65.2",
     "rolldown": "1.5.0",
     "typescript": "7.0.2",

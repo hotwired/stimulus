@@ -63,7 +63,7 @@ export default class ActionParamsTests extends LogControllerTestCase {
     this.buttonElement.setAttribute("data-c-id-param", "234")
     this.buttonElement.setAttribute("data-c-new-param", "new")
     this.buttonElement.removeAttribute("data-c-payload-param")
-    this.triggerEvent(this.buttonElement, "click")
+    await this.triggerEvent(this.buttonElement, "click")
 
     this.assertActions(
       { identifier: "c", params: this.expectedParamsForC },
