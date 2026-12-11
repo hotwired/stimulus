@@ -36,8 +36,7 @@
     "prepack": "yarn clean 1>&2 && yarn build 1>&2",
     "prerelease": "git --no-pager diff",
     "release": "bash .github/scripts/release",
-    "start": "concurrently \"npm:watch\" \"npm:start:examples\"",
-    "start:examples": "cd examples && yarn install && node server.js",
+    "start": "cd examples && yarn install && node server.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint && oxfmt --check",
@@ -46,7 +45,6 @@
   "devDependencies": {
     "@types/node": "^22",
     "@vitest/browser-playwright": "^5.1.2",
-    "concurrently": "^9.1.2",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
