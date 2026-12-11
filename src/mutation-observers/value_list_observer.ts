@@ -40,10 +40,6 @@ export class ValueListObserver<T> implements TokenListObserverDelegate {
     this.tokenListObserver.refresh()
   }
 
-  processPendingMutations() {
-    this.tokenListObserver.processPendingMutations()
-  }
-
   get element(): Element {
     return this.tokenListObserver.element
   }

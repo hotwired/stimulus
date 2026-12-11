@@ -131,6 +131,10 @@ export default class ValuePropertiesTests extends ControllerTestCase(ValueContro
 
     this.assert.throws(() => typeDefinition(null))
     this.assert.throws(() => typeDefinition(undefined))
+    this.assert.throws(() => typeDefinition(Date), {
+      name: "Error",
+      message: `Unknown value type "test.url" for "url" value`,
+    })
   }
 
   "test defaultValueForDefinition"() {

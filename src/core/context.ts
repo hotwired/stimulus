@@ -11,6 +11,22 @@ import { TargetObserver, TargetObserverDelegate } from "./target_observer"
 import { OutletObserver, OutletObserverDelegate } from "./outlet_observer"
 import { namespaceCamelize } from "./string_helpers"
 
+const observedConnections = new WeakSet<Context>()
+const connectingFromObservation = new WeakSet<Context>()
+
+export function connectContextFromObservation(context: Context) {
+  observedConnections.add(context)
+  try {
+    context.connect()
+  } finally {
+    observedConnections.delete(context)
+  }
+}
+
+export function isConnectingFromObservation(context: Context) {
+  return connectingFromObservation.has(context)
+}
+
 export class Context implements ErrorHandler, TargetObserverDelegate, OutletObserverDelegate {
   readonly module: Module
   readonly scope: Scope
@@ -39,13 +55,14 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
   }
 
   connect() {
+    const observed = observedConnections.delete(this)
     this.bindingObserver.start()
     this.valueObserver.start()
     this.targetObserver.start()
     this.outletObserver.start()
 
     try {
-      const result = this.controller.connect()
+      const result = this.invokeConnect(observed)
       promiseForResult(result)?.catch((error) => this.handleError(error, "connecting controller"))
       this.logDebugActivity("connect")
     } catch (error: any) {
@@ -53,12 +70,19 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
     }
   }
 
-  refresh() {
-    this.outletObserver.refresh()
+  private invokeConnect(observed: boolean) {
+    const previous = connectingFromObservation.delete(this)
+    if (observed) connectingFromObservation.add(this)
+    try {
+      return this.controller.connect()
+    } finally {
+      if (observed) connectingFromObservation.delete(this)
+      if (previous) connectingFromObservation.add(this)
+    }
   }
 
-  processPendingActionMutations() {
-    this.bindingObserver.processPendingMutations()
+  refresh() {
+    this.outletObserver.refresh()
   }
 
   disconnect() {

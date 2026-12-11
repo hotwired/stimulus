@@ -80,6 +80,40 @@ export default class ApplicationTests extends ApplicationTestCase {
     this.assert.ok(this.controllers[0] instanceof BController)
   }
 
+  async "test unregistered controllers are reported once per identifier in debug mode"() {
+    const activities: string[] = []
+    const elements: Element[] = []
+    this.application.logger = {
+      ...console,
+      groupCollapsed: (title = "") => activities.push(title),
+      log: (_message, { element }) => elements.push(element),
+      groupEnd: () => {},
+    }
+
+    await this.renderFixture('<div data-controller="late"></div>')
+    this.assert.deepEqual(activities, [])
+
+    this.application.debug = true
+    await this.renderFixture(`
+      <div id="first" data-controller="late"></div>
+      <div data-controller="late"></div>
+      <div id="other" data-controller="other"></div>
+    `)
+
+    const expected = ["late #controller not registered yet", "other #controller not registered yet"]
+    this.assert.deepEqual(activities, expected)
+    this.assert.deepEqual(elements, this.findElements("#first", "#other"))
+
+    await this.renderFixture("")
+    await this.renderFixture('<div data-controller="late" data-action="click->action-only#log"></div>')
+    this.assert.deepEqual(activities, expected)
+
+    this.application.register("late", AController)
+    this.assert.strictEqual(this.controllers[0]?.element, this.findElement('[data-controller="late"]'))
+    this.assert.strictEqual(this.controllers[0]?.connectCount, 1)
+    this.assert.deepEqual(activities, [...expected, "late #initialize", "late #connect"])
+  }
+
   async "test finding a controller by its element after it disconnects and reconnects"() {
     this.application.load(this.definitions)
     const element = this.findElement(`[data-controller="a"]`)

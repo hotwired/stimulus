@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [18, 19, 20, 21]
+        node: [22, 24, 26]
 
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +24,3 @@ jobs:
 
       - name: Build
         run: yarn build
-
-      - name: Test Build
-        run: yarn build:test

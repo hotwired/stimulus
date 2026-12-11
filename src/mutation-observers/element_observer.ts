@@ -71,10 +71,6 @@ export class ElementObserver {
     }
   }
 
-  processPendingMutations() {
-    this.processMutations(this.mutationObserver.takeRecords())
-  }
-
   // Mutation record processing
 
   private processMutations(mutations: MutationRecord[]) {

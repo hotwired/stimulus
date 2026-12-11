@@ -44,10 +44,6 @@ export class TokenListObserver implements AttributeObserverDelegate {
     this.attributeObserver.refresh()
   }
 
-  processPendingMutations() {
-    this.attributeObserver.processPendingMutations()
-  }
-
   get element(): Element {
     return this.attributeObserver.element
   }

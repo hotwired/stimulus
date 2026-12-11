@@ -18,7 +18,7 @@ export class Application implements ErrorHandler {
 
   static start(element?: Element, schema?: Schema): Application {
     const application = new this(element, schema)
-    application.start()
+    void application.start()
     return application
   }
 

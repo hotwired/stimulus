@@ -5,13 +5,13 @@ import { Module } from "./module"
 import { Multimap } from "../multimap"
 import { Scope } from "./scope"
 import { ScopeObserver, ScopeObserverDelegate } from "./scope_observer"
-import { tokenize } from "./string_helpers"
 
 export class Router implements ScopeObserverDelegate {
   readonly application: Application
   private scopeObserver: ScopeObserver
   private scopesByIdentifier: Multimap<string, Scope>
   private modulesByIdentifier: Map<string, Module>
+  private readonly loggedUnregisteredIdentifiers = new Set<string>()
 
   constructor(application: Application) {
     this.application = application
@@ -98,11 +98,15 @@ export class Router implements ScopeObserverDelegate {
     return new Scope(this.schema, element, identifier, this.logger)
   }
 
-  scopeConnected(scope: Scope) {
-    this.scopesByIdentifier.add(scope.identifier, scope)
-    const module = this.modulesByIdentifier.get(scope.identifier)
+  scopeConnected(scope: Scope, observed = false) {
+    const { identifier, element } = scope
+    this.scopesByIdentifier.add(identifier, scope)
+    const module = this.modulesByIdentifier.get(identifier)
     if (module) {
-      this.connectContextForScope(module, scope)
+      module.connectContextForScope(scope, observed)
+    } else if (this.application.debug && !this.loggedUnregisteredIdentifiers.has(identifier)) {
+      this.loggedUnregisteredIdentifiers.add(identifier)
+      this.application.logDebugActivity(identifier, "controller not registered yet", { element })
     }
   }
 
@@ -119,36 +123,12 @@ export class Router implements ScopeObserverDelegate {
   private connectModule(module: Module) {
     this.modulesByIdentifier.set(module.identifier, module)
     const scopes = this.scopesByIdentifier.getValuesForKey(module.identifier)
-    scopes.forEach((scope) => this.connectContextForScope(module, scope))
+    scopes.forEach((scope) => module.connectContextForScope(scope))
   }
 
   private disconnectModule(module: Module) {
     this.modulesByIdentifier.delete(module.identifier)
     const scopes = this.scopesByIdentifier.getValuesForKey(module.identifier)
     scopes.forEach((scope) => module.disconnectContextForScope(scope))
-  }
-
-  // Contexts
-
-  private connectContextForScope(module: Module, scope: Scope) {
-    this.processPendingActionMutationsForElement(scope.element)
-    module.connectContextForScope(scope)
-  }
-
-  // A controller can connect before the controllers on its element and its ancestors have observed recent changes to
-  // the actions in their scope, since mutation observers are notified in the order they were created and the router's
-  // comes first. Process those changes beforehand so that events the new controller dispatches while it initializes
-  // and connects reach their actions.
-  private processPendingActionMutationsForElement(element: Element) {
-    const selector = `[${this.controllerAttribute}]`
-    let controllerElement = element.closest(selector)
-
-    while (controllerElement) {
-      for (const identifier of tokenize(controllerElement.getAttribute(this.controllerAttribute) || "")) {
-        this.getContextForElementAndIdentifier(controllerElement, identifier)?.processPendingActionMutations()
-      }
-
-      controllerElement = controllerElement.parentElement && controllerElement.parentElement.closest(selector)
-    }
   }
 }

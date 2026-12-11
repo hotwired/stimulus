@@ -44,10 +44,6 @@ export class AttributeObserver implements ElementObserverDelegate {
     this.elementObserver.refresh()
   }
 
-  processPendingMutations() {
-    this.elementObserver.processPendingMutations()
-  }
-
   get started(): boolean {
     return this.elementObserver.started
   }

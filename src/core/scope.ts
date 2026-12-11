@@ -37,7 +37,7 @@ export class Scope {
   }
 
   containsElement = (element: Element): boolean => {
-    return element.closest(this.controllerSelector) === this.element
+    return Element.prototype.closest.call(element, this.controllerSelector) === this.element
   }
 
   queryElements(selector: string): Element[] {
