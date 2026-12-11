@@ -10,7 +10,8 @@
     "vscode": {
       "settings": {},
       "extensions": [
-        "oxc.oxc-vscode"
+        "oxc.oxc-vscode",
+        "TypeScriptTeam.native-preview"
       ]
     }
   }

@@ -1,4 +1,4 @@
-import type { Controller } from "src/core"
+import type { Controller } from "../../../core"
 import { LogControllerTestCase } from "../../cases/log_controller_test_case"
 
 export default class EventOptionsTests extends LogControllerTestCase {
