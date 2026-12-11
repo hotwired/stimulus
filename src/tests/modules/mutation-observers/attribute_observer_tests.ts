@@ -40,11 +40,58 @@ export default class AttributeObserverTests extends ObserverTestCase implements 
     ])
   }
 
+  async "test observes descendants of a form with a control named contains"() {
+    await this.renderFixture(`
+      <form>
+        <input name="contains">
+        <div ${this.attributeName}></div>
+      </form>
+    `)
+    const [form, input, initial] = this.findElements("form", "input", "form div")
+    this.assert.strictEqual<unknown>(form.contains, input)
+
+    const matched: Element[] = []
+    const unmatched: Element[] = []
+    const observer = new AttributeObserver(form, this.attributeName, {
+      elementMatchedAttribute: (element) => matched.push(element),
+      elementUnmatchedAttribute: (element) => unmatched.push(element),
+    })
+
+    try {
+      observer.start()
+      this.assert.deepEqual(matched, [initial])
+
+      const added = document.createElement("div")
+      added.setAttribute(this.attributeName, "")
+      await this.appendChild(form, added)
+      this.assert.deepEqual(matched, [initial, added])
+
+      await this.remove(added)
+      this.assert.deepEqual(unmatched, [added])
+    } finally {
+      observer.stop()
+    }
+  }
+
   async "test ignores other attributes"() {
     this.outerElement.setAttribute(this.attributeName + "-x", "hello")
     await this.nextFrame
 
     this.assert.deepEqual(this.calls, [["elementMatchedAttribute", this.outerElement, this.attributeName]])
+  }
+
+  async "test ignores other attributes on a form with a named ownerDocument control"() {
+    const form = document.createElement("form")
+    form.innerHTML = `<input name="ownerDocument">`
+    form.setAttribute(this.attributeName, "")
+    await this.appendChild(this.fixtureElement, form)
+
+    await this.setAttribute(form, "data-else", "")
+
+    this.assert.deepEqual(this.calls, [
+      ["elementMatchedAttribute", this.outerElement, this.attributeName],
+      ["elementMatchedAttribute", form, this.attributeName],
+    ])
   }
 
   async "test observes removal of nested matched element HTML"() {

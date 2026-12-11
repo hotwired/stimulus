@@ -11,7 +11,7 @@ const defaultTriggerEventOptions: TriggerEventOptions = {
 }
 
 export class DOMTestCase extends TestCase {
-  fixtureSelector = "#qunit-fixture"
+  fixtureSelector = "#fixture"
   fixtureHTML = ""
 
   async runTest(testName: string) {
@@ -28,6 +28,11 @@ export class DOMTestCase extends TestCase {
     const element = document.querySelector(this.fixtureSelector)
     if (element) {
       return element
+    } else if (this.fixtureSelector == "#fixture") {
+      const fixture = document.createElement("div")
+      fixture.id = "fixture"
+      document.body.appendChild(fixture)
+      return fixture
     } else {
       throw new Error(`missing fixture element "${this.fixtureSelector}"`)
     }

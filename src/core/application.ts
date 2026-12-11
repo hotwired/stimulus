@@ -18,7 +18,7 @@ export class Application implements ErrorHandler {
 
   static start(element?: Element, schema?: Schema): Application {
     const application = new this(element, schema)
-    application.start()
+    void application.start()
     return application
   }
 
@@ -59,6 +59,7 @@ export class Application implements ErrorHandler {
     const definitions = Array.isArray(head) ? head : [head, ...rest]
     definitions.forEach((definition) => {
       if ((definition.controllerConstructor as any).shouldLoad) {
+        this.warnAboutOverriddenReservedProperties(definition)
         this.router.loadDefinition(definition)
       }
     })
@@ -79,10 +80,7 @@ export class Application implements ErrorHandler {
 
   getControllerForElementAndIdentifier(element: Element, identifier: string): Controller | null {
     const context = this.router.getContextForElementAndIdentifier(element, identifier)
-    if (context) return context.controller
-
-    this.logDebugActivity(identifier, "controller not found", { element })
-    return null
+    return context ? context.controller : null
   }
 
   // Error handling
@@ -91,6 +89,14 @@ export class Application implements ErrorHandler {
     this.logger.error(`%s\n\n%o\n\n%o`, message, error, detail)
 
     window.onerror?.(message, "", 0, 0, error)
+  }
+
+  private warnAboutOverriddenReservedProperties({ identifier, controllerConstructor }: Definition) {
+    overriddenReservedPropertyNames(controllerConstructor).forEach((name) => {
+      this.logger.warn(
+        `The "${identifier}" controller defines "${name}", which Stimulus relies on. Overriding it can break the controller.`
+      )
+    })
   }
 
   // Debug logging
@@ -108,6 +114,36 @@ export class Application implements ErrorHandler {
     this.logger.log("details:", { ...detail })
     this.logger.groupEnd()
   }
+}
+
+const reservedPropertyNames = [
+  "context",
+  "application",
+  "scope",
+  "element",
+  "identifier",
+  "targets",
+  "outlets",
+  "classes",
+  "data",
+]
+
+function overriddenReservedPropertyNames(controllerConstructor: ControllerConstructor) {
+  const prototypes: object[] = []
+
+  // Stop before the base class, whose prototype extends an Object.prototype,
+  // ours or another realm's, or null.
+  for (
+    let prototype = controllerConstructor.prototype, parent = Object.getPrototypeOf(prototype);
+    parent && Object.getPrototypeOf(parent);
+    prototype = parent, parent = Object.getPrototypeOf(prototype)
+  ) {
+    prototypes.push(prototype)
+  }
+
+  return reservedPropertyNames.filter((name) =>
+    prototypes.some((prototype) => Object.prototype.hasOwnProperty.call(prototype, name))
+  )
 }
 
 function domReady() {
