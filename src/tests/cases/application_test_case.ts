@@ -16,7 +16,7 @@ export class ApplicationTestCase extends DOMTestCase {
     try {
       this.application = new TestApplication(this.fixtureElement, this.schema)
       this.setupApplication()
-      this.application.start()
+      void this.application.start()
       await super.runTest(testName)
     } finally {
       this.application.stop()

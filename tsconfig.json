@@ -1,17 +1,18 @@
 {
   "compilerOptions": {
-    "lib": [ "dom", "dom.iterable", "es2015", "scripthost" ],
-    "module": "es2015",
-    "moduleResolution": "node",
+    "lib": [ "dom", "es2017" ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "noUnusedLocals": true,
     "rootDir": "src",
     "strict": true,
+    "skipLibCheck": true,
     "target": "es2017",
     "removeComments": true,
     "outDir": "dist",
-    "baseUrl": ".",
     "noEmit": false,
-    "declaration": false
+    "declaration": false,
+    "types": []
   },
   "exclude": [
     "dist"

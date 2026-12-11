@@ -179,6 +179,21 @@ export default class OutletTests extends ControllerTestCase(OutletController) {
     this.assert.equal(this.controller.betaOutletConnectedCallCountValue, 4)
   }
 
+  async "test outlet callbacks keep working when a form control shadows getAttribute"() {
+    const form = document.createElement("form")
+    form.className = "beta"
+    form.setAttribute("data-controller", "beta")
+    await this.appendChild("#container", form)
+    this.assert.equal(this.controller.betaOutletConnectedCallCountValue, 3)
+
+    form.insertAdjacentHTML("beforeend", '<input type="hidden" name="getAttribute">')
+    form.classList.add("featured")
+    this.findElement("#container").insertAdjacentHTML("beforeend", '<div class="beta" data-controller="beta"></div>')
+    await this.nextFrame
+
+    this.assert.equal(this.controller.betaOutletConnectedCallCountValue, 4)
+  }
+
   async "test outlet connected callback when present element adds matching outlet selector attribute"() {
     const element = this.findElement("#beta3")
 

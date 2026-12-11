@@ -16,7 +16,8 @@ export default class MemoryTests extends ControllerTestCase() {
 
   async "test removing a controller clears dangling eventListeners"() {
     this.assert.equal(this.application.dispatcher.eventListeners.length, 2)
-    await this.fixtureElement.removeChild(this.controllerElement)
+    this.fixtureElement.removeChild(this.controllerElement)
+    await this.nextFrame
     this.assert.equal(this.application.dispatcher.eventListeners.length, 0)
   }
 

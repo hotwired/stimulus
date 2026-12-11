@@ -92,15 +92,10 @@ export class OutletObserver implements AttributeObserverDelegate, SelectorObserv
 
   selectorMatchElement(element: Element, { outletName }: OutletObserverDetails) {
     const selector = this.selector(outletName)
-    const hasOutlet = this.hasOutlet(element, outletName)
-    const controllerAttribute = element.getAttribute(this.schema.controllerAttribute) || ""
-    const hasOutletController = tokenize(controllerAttribute).includes(outletName)
+    if (!selector || !this.hasOutlet(element, outletName) || !element.matches(selector)) return false
 
-    if (selector) {
-      return hasOutlet && hasOutletController && element.matches(selector)
-    } else {
-      return false
-    }
+    const controllerAttribute = Element.prototype.getAttribute.call(element, this.schema.controllerAttribute) || ""
+    return tokenize(controllerAttribute).includes(outletName)
   }
 
   // Attribute observer delegate
