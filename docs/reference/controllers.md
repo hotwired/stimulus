@@ -25,6 +25,10 @@ Every controller belongs to a Stimulus `Application` instance and is associated 
 * HTML element, via the `this.element` property
 * identifier, via the `this.identifier` property
 
+Stimulus relies on these properties as well as `this.context`, `this.scope`, `this.targets`, `this.outlets`, `this.classes`, and `this.data`. Avoid reusing these names for fields, getters, or methods in your controllers.
+
+When registering a controller, Stimulus warns about overrides on its prototype or on an inherited subclass prototype. JavaScript initializes instance fields later, when it constructs the controller.
+
 ## Modules
 
 Define your controller classes in JavaScript modules, one per file. Export each controller class as the module's default object, as in the example above.
@@ -133,9 +137,9 @@ If not, your application must manually load and register each controller class.
 To manually register a controller class with an identifier, first import the class, then call the `Application#register` method on your application object:
 
 ```js
-import ReferenceController from "./controllers/reference_controller"
+import DatePickerController from "./controllers/date_picker_controller"
 
-application.register("reference", ReferenceController)
+application.register("date-picker", DatePickerController)
 ```
 
 You can also register a controller class inline instead of importing it from a module:
@@ -143,7 +147,7 @@ You can also register a controller class inline instead of importing it from a m
 ```js
 import { Controller } from "@hotwired/stimulus"
 
-application.register("reference", class extends Controller {
+application.register("date-picker", class extends Controller {
   // …
 })
 ```

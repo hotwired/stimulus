@@ -1,4 +1,3 @@
 src/tests/
-dist/tests/
 tsconfig*
 *.log

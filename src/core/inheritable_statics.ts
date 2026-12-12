@@ -12,10 +12,13 @@ export function readInheritableStaticArrayValues<T, U = string>(constructor: Con
 
 export function readInheritableStaticObjectPairs<T, U>(constructor: Constructor<T>, propertyName: string) {
   const ancestors = getAncestorsForConstructor(constructor)
-  return ancestors.reduce((pairs, constructor) => {
-    pairs.push(...(getOwnStaticObjectPairs(constructor, propertyName) as any))
-    return pairs
-  }, [] as [string, U][])
+  return ancestors.reduce(
+    (pairs, constructor) => {
+      pairs.push(...(getOwnStaticObjectPairs(constructor, propertyName) as any))
+      return pairs
+    },
+    [] as [string, U][]
+  )
 }
 
 function getAncestorsForConstructor<T>(constructor: Constructor<T>) {

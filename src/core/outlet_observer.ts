@@ -5,6 +5,7 @@ import { Context } from "./context"
 import { Controller } from "./controller"
 
 import { readInheritableStaticArrayValues } from "./inheritable_statics"
+import { tokenize } from "./string_helpers"
 
 type OutletObserverDetails = { outletName: string }
 
@@ -91,14 +92,10 @@ export class OutletObserver implements AttributeObserverDelegate, SelectorObserv
 
   selectorMatchElement(element: Element, { outletName }: OutletObserverDetails) {
     const selector = this.selector(outletName)
-    const hasOutlet = this.hasOutlet(element, outletName)
-    const hasOutletController = element.matches(`[${this.schema.controllerAttribute}~=${outletName}]`)
+    if (!selector || !this.hasOutlet(element, outletName) || !element.matches(selector)) return false
 
-    if (selector) {
-      return hasOutlet && hasOutletController && element.matches(selector)
-    } else {
-      return false
-    }
+    const controllerAttribute = Element.prototype.getAttribute.call(element, this.schema.controllerAttribute) || ""
+    return tokenize(controllerAttribute).includes(outletName)
   }
 
   // Attribute observer delegate
@@ -222,11 +219,13 @@ export class OutletObserver implements AttributeObserverDelegate, SelectorObserv
 
   private get dependentContexts() {
     const identifiers = this.dependentControllerIdentifiers
-    return this.router.contexts.filter((context) => identifiers.includes(context.identifier))
+    return this.router.modules
+      .filter((module) => identifiers.includes(module.identifier))
+      .reduce((contexts, module) => contexts.concat(module.contexts), [] as Context[])
   }
 
   private hasOutlet(element: Element, outletName: string) {
-    return !!this.getOutlet(element, outletName) || !!this.getOutletFromMap(element, outletName)
+    return !!this.getOutlet(element, outletName) || this.outletElementsByName.has(outletName, element)
   }
 
   private getOutlet(element: Element, outletName: string) {

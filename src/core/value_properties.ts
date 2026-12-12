@@ -147,7 +147,7 @@ export function parseValueTypeObject(payload: ValueTypeObjectPayload) {
     const propertyPath = controller ? `${controller}.${token}` : token
 
     throw new Error(
-      `The specified default value for the Stimulus Value "${propertyPath}" must match the defined type "${typeFromObject}". The provided default value of "${typeObject.default}" is of type "${typeFromDefaultValue}".`
+      `The specified default value for the Stimulus Value "${propertyPath}" must match the defined type "${typeFromObject}". The provided default value of ${JSON.stringify(typeObject.default)} is of type "${typeFromDefaultValue}".`
     )
   }
 
@@ -173,7 +173,7 @@ export function parseValueTypeDefinition(payload: ValueTypeDefinitionPayload): V
 
   if (type) return type
 
-  const propertyPath = controller ? `${controller}.${typeDefinition}` : token
+  const propertyPath = controller ? `${controller}.${token}` : token
 
   throw new Error(`Unknown value type "${propertyPath}" for "${token}" value`)
 }
@@ -211,7 +211,13 @@ function valueDescriptorForTokenAndTypeDefinition(payload: ValueTypeDefinitionPa
       return defaultValueForDefinition(typeDefinition)
     },
     get hasCustomDefaultValue() {
-      return parseValueTypeDefault(typeDefinition) !== undefined
+      const typeObject = typeDefinition as ValueTypeObject
+      const hasOnlyType =
+        hasProperty(typeObject, "type") &&
+        !hasProperty(typeObject, "default") &&
+        parseValueTypeConstant(typeObject.type) !== undefined
+
+      return !hasOnlyType && parseValueTypeDefault(typeDefinition) !== undefined
     },
     reader: readers[type],
     writer: writers[type] || writers.default,

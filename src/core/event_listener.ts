@@ -1,5 +1,17 @@
 import { Binding } from "./binding"
 
+let pendingDispatch: { event: Event; bindings: Map<EventListener, Binding[]> } | undefined
+
+export function dispatchWithBindings(element: Element, event: Event, bindings: Map<EventListener, Binding[]>) {
+  const previous = pendingDispatch
+  pendingDispatch = { event, bindings }
+  try {
+    element.dispatchEvent(event)
+  } finally {
+    pendingDispatch = previous
+  }
+}
+
 export class EventListener implements EventListenerObject {
   readonly eventTarget: EventTarget
   readonly eventName: string
@@ -32,9 +44,12 @@ export class EventListener implements EventListenerObject {
   }
 
   handleEvent(event: Event) {
+    const pendingBindings = pendingDispatch?.event === event ? pendingDispatch.bindings.get(this) : undefined
+
     // FIXME: Determine why TS won't recognize that the extended event has immediatePropagationStopped
     const extendedEvent = extendEvent(event) as any
-    for (const binding of this.bindings) {
+    const bindings = pendingBindings ? sortBindings([...this.unorderedBindings, ...pendingBindings]) : this.bindings
+    for (const binding of bindings) {
       if (extendedEvent.immediatePropagationStopped) {
         break
       } else {
@@ -48,12 +63,12 @@ export class EventListener implements EventListenerObject {
   }
 
   get bindings(): Binding[] {
-    return Array.from(this.unorderedBindings).sort((left, right) => {
-      const leftIndex = left.index,
-        rightIndex = right.index
-      return leftIndex < rightIndex ? -1 : leftIndex > rightIndex ? 1 : 0
-    })
+    return sortBindings(Array.from(this.unorderedBindings))
   }
+}
+
+function sortBindings(bindings: Binding[]) {
+  return bindings.sort((left, right) => left.index - right.index)
 }
 
 function extendEvent(event: Event) {

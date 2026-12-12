@@ -112,9 +112,9 @@ window.Stimulus = Application.start(document.documentElement, customSchema);
 
 ## Error handling
 
-All calls from Stimulus to your application's code are wrapped in a `try ... catch` block.
+Stimulus reports errors from controller actions, `initialize()`, `connect()`, `disconnect()`, and value, target, and outlet callbacks. This includes rejections from promises these methods return. Stimulus continues processing actions and callbacks while those promises are pending.
 
-If your code throws an error, it will be caught by Stimulus and logged to the browser console, including extra detail such as the controller name and event or lifecycle function being called. If you use an error tracking system that defines `window.onerror`, Stimulus will also pass the error on to it.
+By default, Stimulus logs these errors to the browser console with details such as the controller name and the action or callback that failed. If you use an error tracking system that defines `window.onerror`, Stimulus will also pass the error on to it.
 
 You can override how Stimulus handles errors by defining `Application#handleError`:
 

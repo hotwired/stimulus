@@ -29,6 +29,8 @@ They are conceptually similar to [Stimulus Targets](https://stimulus.hotwired.de
 </div>
 ```
 
+In `data-chat-user-status-outlet=".online-user"`, `chat` names the host controller. `user-status` matches both the outlet elements' controller identifier and the host controller's `static outlets` entry. The selector `.online-user` determines which `user-status` elements are available as outlets.
+
 While a **target** is a specifically marked element **within the scope** of its own controller element, an **outlet** can be located **anywhere on the page** and doesn't necessarily have to be within the controller scope.
 
 ## Attributes and Names
@@ -139,9 +141,11 @@ this.userStatusOutletElements.map(status => status.hasAttribute("selected"))
 
 ## Outlet Callbacks
 
-Outlet callbacks are specially named functions called by Stimulus to let you respond to whenever an outlet is added or removed from the page.
+Outlet callbacks let a controller respond when it gains or loses an outlet. Changing the outlet selector can trigger these callbacks even when both elements stay in the document.
 
 To observe outlet changes, define a function named `[name]OutletConnected()` or `[name]OutletDisconnected()`.
+
+`[name]OutletConnected()` can run before the outlet controller's own `connect()` callback.
 
 ```js
 // chat_controller.js

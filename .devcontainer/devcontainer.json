@@ -1,0 +1,18 @@
+{
+  "name": "Stimulus DevContainer",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "init": true,
+  "remoteUser": "node",
+  "postCreateCommand": "yarn install --frozen-lockfile && yarn playwright install chromium firefox",
+  "customizations": {
+    "vscode": {
+      "settings": {},
+      "extensions": [
+        "oxc.oxc-vscode",
+        "TypeScriptTeam.native-preview"
+      ]
+    }
+  }
+}
