@@ -1,4 +1,5 @@
-import { Application, Controller } from "../../../core"
+import { Application } from "../../../core/application"
+import { Controller } from "../../../core/controller"
 
 export function startApplication() {
   const startState = document.readyState

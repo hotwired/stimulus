@@ -12,7 +12,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 21
+          node-version-file: '.node-version'
           cache: 'yarn'
 
       - name: Install Dependencies

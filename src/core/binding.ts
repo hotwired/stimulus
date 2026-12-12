@@ -1,7 +1,9 @@
 import { Action } from "./action"
 import { ActionEvent } from "./action_event"
+import { keyboardEventNames } from "./action_descriptor"
 import { Context } from "./context"
 import { Controller } from "./controller"
+import { promiseForResult } from "./error_handler"
 import { Scope } from "./scope"
 export class Binding {
   readonly context: Context
@@ -40,17 +42,22 @@ export class Binding {
   }
 
   get method(): Function {
-    const method = (this.controller as any)[this.methodName]
-
+    const { controller, methodName } = this
+    const method = (controller as any)[methodName]
     if (typeof method == "function") {
       return method
     }
 
-    const action = this.action
-
-    return function (this: Controller, event: ActionEvent) {
-      this.actionHandlerMissing(action, event)
+    if (!(methodName in controller)) {
+      const handler = controller.actionHandlerMissing
+      if (typeof handler == "function") {
+        return function (this: Controller, event: ActionEvent) {
+          return handler.call(this, methodName, event)
+        }
+      }
     }
+
+    throw new Error(`Action "${this.action}" references undefined method "${methodName}"`)
   }
 
   private applyEventModifiers(event: Event): boolean {
@@ -80,19 +87,27 @@ export class Binding {
   private invokeWithEvent(event: ActionEvent) {
     const { target, currentTarget } = event
     try {
-      this.method.call(this.controller, event)
+      const result = this.method.call(this.controller, event)
+      promiseForResult(result)?.catch((error) => this.handleActionError(error, event))
       this.context.logDebugActivity(this.methodName, { event, target, currentTarget, action: this.methodName })
     } catch (error: any) {
-      const { identifier, controller, element, index } = this
-      const detail = { identifier, controller, element, index, event }
-      this.context.handleError(error, `invoking action "${this.action}"`, detail)
+      this.handleActionError(error, event)
     }
+  }
+
+  private handleActionError(error: Error, event: ActionEvent) {
+    const { identifier, controller, element, index } = this
+    const detail = { identifier, controller, element, index, event }
+    this.context.handleError(error, `invoking action "${this.action}"`, detail)
   }
 
   private willBeInvokedByEvent(event: Event): boolean {
     const eventTarget = event.target
 
-    if (event instanceof KeyboardEvent && this.action.shouldIgnoreKeyboardEvent(event)) {
+    if (
+      (event instanceof KeyboardEvent || keyboardEventNames.includes(event.type)) &&
+      this.action.shouldIgnoreKeyboardEvent(event)
+    ) {
       return false
     }
 
@@ -102,7 +117,7 @@ export class Binding {
 
     if (this.element === eventTarget) {
       return true
-    } else if (eventTarget instanceof Element && this.element.contains(eventTarget)) {
+    } else if (isElement(eventTarget) && Node.prototype.contains.call(this.element, eventTarget)) {
       return this.scope.containsElement(eventTarget)
     } else {
       return this.scope.containsElement(this.action.element)
@@ -123,5 +138,20 @@ export class Binding {
 
   private get scope(): Scope {
     return this.context.scope
+  }
+}
+
+function isElement(target: EventTarget | null): target is Element {
+  if (target instanceof Element) return true
+
+  // Use the native getter for elements from another window. Named form controls can shadow nodeType.
+  try {
+    return (
+      target !== null &&
+      "nodeType" in target &&
+      Object.getOwnPropertyDescriptor(Node.prototype, "nodeType")?.get?.call(target) === Node.ELEMENT_NODE
+    )
+  } catch {
+    return false
   }
 }

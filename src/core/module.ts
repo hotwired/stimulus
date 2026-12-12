@@ -1,5 +1,5 @@
 import { Application } from "./application"
-import { Context } from "./context"
+import { Context, connectContextFromObservation } from "./context"
 import { ControllerConstructor } from "./controller"
 import { Definition, blessDefinition } from "./definition"
 import { Scope } from "./scope"
@@ -8,13 +8,13 @@ export class Module {
   readonly application: Application
   readonly definition: Definition
   private contextsByScope: WeakMap<Scope, Context>
-  private connectedContexts: Set<Context>
+  private connectedContextsByElement: Map<Element, Context>
 
   constructor(application: Application, definition: Definition) {
     this.application = application
     this.definition = blessDefinition(definition)
     this.contextsByScope = new WeakMap()
-    this.connectedContexts = new Set()
+    this.connectedContextsByElement = new Map()
   }
 
   get identifier(): string {
@@ -26,21 +26,29 @@ export class Module {
   }
 
   get contexts(): Context[] {
-    return Array.from(this.connectedContexts)
+    return Array.from(this.connectedContextsByElement.values())
   }
 
-  connectContextForScope(scope: Scope) {
+  connectContextForScope(scope: Scope, observed = false) {
     const context = this.fetchContextForScope(scope)
-    this.connectedContexts.add(context)
-    context.connect()
+
+    if (this.connectedContextsByElement.get(scope.element) !== context) {
+      this.connectedContextsByElement.set(scope.element, context)
+      if (observed) connectContextFromObservation(context)
+      else context.connect()
+    }
   }
 
   disconnectContextForScope(scope: Scope) {
     const context = this.contextsByScope.get(scope)
     if (context) {
-      this.connectedContexts.delete(context)
+      this.connectedContextsByElement.delete(scope.element)
       context.disconnect()
     }
+  }
+
+  getConnectedContextForElement(element: Element): Context | undefined {
+    return this.connectedContextsByElement.get(element)
   }
 
   private fetchContextForScope(scope: Scope): Context {
