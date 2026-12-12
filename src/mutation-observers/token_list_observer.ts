@@ -1,5 +1,6 @@
-import { AttributeObserver, AttributeObserverDelegate } from "./attribute_observer"
+import { tokenize } from "../core/string_helpers"
 import { Multimap } from "../multimap"
+import { AttributeObserver, AttributeObserverDelegate } from "./attribute_observer"
 
 export interface Token {
   element: Element
@@ -102,17 +103,9 @@ export class TokenListObserver implements AttributeObserverDelegate {
 
   private readTokensForElement(element: Element): Token[] {
     const attributeName = this.attributeName
-    const tokenString = element.getAttribute(attributeName) || ""
-    return parseTokenString(tokenString, element, attributeName)
+    const tokenString = Element.prototype.getAttribute.call(element, attributeName) || ""
+    return tokenize(tokenString).map((content, index) => ({ element, attributeName, content, index }))
   }
-}
-
-function parseTokenString(tokenString: string, element: Element, attributeName: string): Token[] {
-  return tokenString
-    .trim()
-    .split(/\s+/)
-    .filter((content) => content.length)
-    .map((content, index) => ({ element, attributeName, content, index }))
 }
 
 function zip<L, R>(left: L[], right: R[]): [L | undefined, R | undefined][] {
