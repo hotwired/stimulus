@@ -1,4 +1,5 @@
 import { Application } from "./application"
+import { ChangeObserver } from "./change_observer"
 import { Context, connectContextFromObservation } from "./context"
 import { ControllerConstructor } from "./controller"
 import { Definition, blessDefinition } from "./definition"
@@ -30,6 +31,8 @@ export class Module {
   }
 
   connectContextForScope(scope: Scope, observed = false) {
+    // An outlet can connect the scope before targets are moved into it.
+    ChangeObserver.refreshTargetsForScope(this, scope)
     const context = this.fetchContextForScope(scope)
 
     if (this.connectedContextsByElement.get(scope.element) !== context) {
@@ -42,6 +45,7 @@ export class Module {
   disconnectContextForScope(scope: Scope) {
     const context = this.contextsByScope.get(scope)
     if (context) {
+      ChangeObserver.refreshTargetsForScope(this, scope)
       this.connectedContextsByElement.delete(scope.element)
       context.disconnect()
     }

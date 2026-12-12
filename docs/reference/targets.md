@@ -114,10 +114,29 @@ export default class extends Controller {
 }
 ```
 
-**Note** During the execution of `[name]TargetConnected` and
-`[name]TargetDisconnected` callbacks, the `MutationObserver` instances behind
-the scenes are paused. This means that if a callback add or removes a target
-with a matching name, the corresponding callback _will not_ be invoked again.
+**Note** When `[name]TargetConnected` or `[name]TargetDisconnected` adds or
+removes a target with a matching name, Stimulus skips the corresponding
+connection or disconnection callback.
+
+## Changed Callbacks
+
+Define a method `[name]TargetChanged` in the controller, where `[name]` is the name of the target you want to observe for changes. Stimulus batches changes to the target elements' attributes, text, or descendants and passes an array of [`MutationRecord`](https://developer.mozilla.org/en-US/docs/Web/API/MutationRecord) instances to the callback. A batch can include changes to several targets of the same name. The `target` of each record is the node where the change occurred, which can be a descendant of a Stimulus target.
+
+```js
+export default class extends Controller {
+  static targets = [ "item" ]
+
+  itemTargetChanged(mutations) {
+    for (const mutation of mutations) {
+      console.log(mutation.type, mutation.target)
+    }
+  }
+}
+```
+
+Changes made to a target inside its `[name]TargetConnected()` callback can be included in a batch. A batch can also include changes to a target that has already disconnected by the time `[name]TargetChanged()` runs.
+
+The same pattern is available for the controller's own element through an `elementChanged(mutations)` method. See [Lifecycle Callbacks](/reference/lifecycle-callbacks#changes).
 
 ## Naming Conventions
 

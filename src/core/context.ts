@@ -1,5 +1,6 @@
 import { Application } from "./application"
 import { BindingObserver } from "./binding_observer"
+import { ChangeObserver } from "./change_observer"
 import { Controller } from "./controller"
 import { Dispatcher } from "./dispatcher"
 import { ErrorHandler, promiseForResult } from "./error_handler"
@@ -35,6 +36,7 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
   private valueObserver: ValueObserver
   private targetObserver: TargetObserver
   private outletObserver: OutletObserver
+  private changeObserver?: ChangeObserver
 
   constructor(module: Module, scope: Scope) {
     this.module = module
@@ -57,6 +59,12 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
   connect() {
     const observed = observedConnections.delete(this)
     this.bindingObserver.start()
+    if (!this.changeObserver) {
+      const changeObserver = new ChangeObserver(this)
+      this.changeObserver = changeObserver
+      changeObserver.start()
+      if (this.changeObserver !== changeObserver) return
+    }
     this.valueObserver.start()
     this.targetObserver.start()
     this.outletObserver.start()
@@ -86,6 +94,9 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
   }
 
   disconnect() {
+    this.changeObserver?.stop()
+    this.changeObserver = undefined
+
     try {
       const result = this.controller.disconnect()
       promiseForResult(result)?.catch((error) => this.handleError(error, "disconnecting controller"))
@@ -143,10 +154,16 @@ export class Context implements ErrorHandler, TargetObserverDelegate, OutletObse
   // Target observer delegate
 
   targetConnected(element: Element, name: string) {
-    this.invokeControllerMethod(`${name}TargetConnected`, element)
+    const { changeObserver } = this
+    changeObserver?.observeTarget(element, name)
+    if (this.changeObserver === changeObserver) {
+      this.invokeControllerMethod(`${name}TargetConnected`, element)
+      changeObserver?.pauseTargetIfMissing(element, name)
+    }
   }
 
   targetDisconnected(element: Element, name: string) {
+    this.changeObserver?.unobserveTargetIfMissing(element, name)
     this.invokeControllerMethod(`${name}TargetDisconnected`, element)
   }
 
