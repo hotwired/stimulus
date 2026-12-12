@@ -6,7 +6,7 @@ import type { Scope } from "./scope"
 import { attributeValueContainsToken } from "./selectors"
 import { tokenize } from "./string_helpers"
 import { TargetScopeRegistry, type TargetOwner, type TargetScopeObserver } from "./target_scope_registry"
-import { hasElementChildren } from "./utils"
+import { hasElementChildren, isElementNode } from "./utils"
 
 const targetScopeRegistries = new WeakMap<Module, TargetScopeRegistry>()
 
@@ -283,8 +283,4 @@ function hasChangeCallback(controller: Controller, name: string) {
     // Some controllers restrict property inspection through a Proxy.
   }
   return false
-}
-
-function isElementNode(node: Node): node is Element {
-  return Reflect.get(Node.prototype, "nodeType", node) == Node.ELEMENT_NODE
 }

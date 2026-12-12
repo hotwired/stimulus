@@ -1,3 +1,5 @@
+import { isElementNode } from "../core/utils"
+
 export interface ElementObserverDelegate {
   matchElement(element: Element): boolean
   matchElementsInTree(tree: Element): Element[]
@@ -104,18 +106,16 @@ export class ElementObserver {
 
   private processRemovedNodes(nodes: NodeList) {
     for (const node of Array.from(nodes)) {
-      const element = this.elementFromNode(node)
-      if (element) {
-        this.processTree(element, this.removeElement)
+      if (isElementNode(node)) {
+        this.processTree(node, this.removeElement)
       }
     }
   }
 
   private processAddedNodes(nodes: NodeList) {
     for (const node of Array.from(nodes)) {
-      const element = this.elementFromNode(node)
-      if (element && this.elementIsActive(element)) {
-        this.processTree(element, this.addElement)
+      if (isElementNode(node) && this.elementIsActive(node)) {
+        this.processTree(node, this.addElement)
       }
     }
   }
@@ -133,12 +133,6 @@ export class ElementObserver {
   private processTree(tree: Element, processor: (element: Element) => void) {
     for (const element of this.matchElementsInTree(tree)) {
       processor.call(this, element)
-    }
-  }
-
-  private elementFromNode(node: Node): Element | undefined {
-    if (node.nodeType == Node.ELEMENT_NODE) {
-      return node as Element
     }
   }
 

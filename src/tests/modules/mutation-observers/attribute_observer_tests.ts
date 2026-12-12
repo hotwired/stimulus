@@ -94,6 +94,50 @@ export default class AttributeObserverTests extends ObserverTestCase implements 
     ])
   }
 
+  async "test observes a form with a named nodeType control being added and removed"() {
+    const form = document.createElement("form")
+    form.innerHTML = `<input name="nodeType">`
+    form.setAttribute(this.attributeName, "")
+    this.assert.strictEqual<unknown>(form.nodeType, form.firstElementChild)
+
+    await this.appendChild(this.fixtureElement, form)
+    await this.remove(form)
+
+    this.assert.deepEqual(this.calls, [
+      ["elementMatchedAttribute", this.outerElement, this.attributeName],
+      ["elementMatchedAttribute", form, this.attributeName],
+      ["elementUnmatchedAttribute", form, this.attributeName],
+    ])
+  }
+
+  async "test continues observing elements after a denied nodeType read"() {
+    const inaccessible = document.createElement("div")
+    const observed = document.createElement("div")
+    inaccessible.setAttribute(this.attributeName, "")
+    observed.setAttribute(this.attributeName, "")
+    const fragment = document.createDocumentFragment()
+    fragment.append(inaccessible, observed)
+
+    const nodeType = Object.getOwnPropertyDescriptor(Node.prototype, "nodeType")!
+    Object.defineProperty(Node.prototype, "nodeType", {
+      ...nodeType,
+      get(this: Node) {
+        if (this === inaccessible) throw new DOMException("Permission denied", "SecurityError")
+        return nodeType.get!.call(this)
+      },
+    })
+    try {
+      await this.appendChild<Node>(this.fixtureElement, fragment)
+
+      this.assert.deepEqual(this.calls, [
+        ["elementMatchedAttribute", this.outerElement, this.attributeName],
+        ["elementMatchedAttribute", observed, this.attributeName],
+      ])
+    } finally {
+      Object.defineProperty(Node.prototype, "nodeType", nodeType)
+    }
+  }
+
   async "test observes removal of nested matched element HTML"() {
     const { innerElement, outerElement } = this
 
