@@ -98,12 +98,12 @@ export class Router implements ScopeObserverDelegate {
     return new Scope(this.schema, element, identifier, this.logger)
   }
 
-  scopeConnected(scope: Scope) {
+  scopeConnected(scope: Scope, observed = false) {
     const { identifier, element } = scope
     this.scopesByIdentifier.add(identifier, scope)
     const module = this.modulesByIdentifier.get(identifier)
     if (module) {
-      module.connectContextForScope(scope)
+      module.connectContextForScope(scope, observed)
     } else if (this.application.debug && !this.loggedUnregisteredIdentifiers.has(identifier)) {
       this.loggedUnregisteredIdentifiers.add(identifier)
       this.application.logDebugActivity(identifier, "controller not registered yet", { element })

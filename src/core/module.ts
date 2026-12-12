@@ -1,5 +1,5 @@
 import { Application } from "./application"
-import { Context } from "./context"
+import { Context, connectContextFromObservation } from "./context"
 import { ControllerConstructor } from "./controller"
 import { Definition, blessDefinition } from "./definition"
 import { Scope } from "./scope"
@@ -29,12 +29,13 @@ export class Module {
     return Array.from(this.connectedContextsByElement.values())
   }
 
-  connectContextForScope(scope: Scope) {
+  connectContextForScope(scope: Scope, observed = false) {
     const context = this.fetchContextForScope(scope)
 
     if (this.connectedContextsByElement.get(scope.element) !== context) {
       this.connectedContextsByElement.set(scope.element, context)
-      context.connect()
+      if (observed) connectContextFromObservation(context)
+      else context.connect()
     }
   }
 
