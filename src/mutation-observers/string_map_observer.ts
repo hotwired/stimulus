@@ -78,7 +78,7 @@ export class StringMapObserver {
       if (value == null) {
         const oldValue = this.stringMap.get(attributeName)
         this.stringMap.delete(attributeName)
-        if (oldValue) this.stringMapKeyRemoved(key, attributeName, oldValue)
+        if (oldValue != null) this.stringMapKeyRemoved(key, attributeName, oldValue)
       } else {
         this.stringMap.set(attributeName, value)
       }
