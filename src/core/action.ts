@@ -64,7 +64,20 @@ export class Action {
       error(`contains unknown key filter: ${this.keyFilter}`)
     }
 
-    return this.keyMappings[standardFilter].toLowerCase() !== event.key.toLowerCase()
+    const mappedKey = this.keyMappings[standardFilter].toLowerCase()
+    const eventKey = event.key.toLowerCase()
+    if (mappedKey === eventKey) {
+      return false
+    }
+
+    if (!matchesPhysicalLetter(event, mappedKey)) {
+      return true
+    }
+
+    return Object.getOwnPropertyNames(this.keyMappings).some((filter) => {
+      const value = this.keyMappings[filter]
+      return typeof value === "string" && value.toLowerCase() === eventKey
+    })
   }
 
   shouldIgnoreMouseEvent(event: MouseEvent): boolean {
@@ -136,4 +149,30 @@ function typecast(value: any): any {
   } catch (o_O) {
     return value
   }
+}
+
+let nonLatinLetter: RegExp | null | undefined
+
+function matchesPhysicalLetter(event: KeyboardEvent, mappedKey: string) {
+  if (
+    !/^[a-z]$/.test(mappedKey) ||
+    event.code !== `Key${mappedKey.toUpperCase()}` ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    event.altKey ||
+    event.getModifierState("AltGraph")
+  ) {
+    return false
+  }
+
+  if (nonLatinLetter === undefined) {
+    try {
+      // Build this at runtime so older browsers can continue matching event.key.
+      nonLatinLetter = new RegExp("^(?![\\p{Script=Latin}\\p{Script=Common}\\p{Script=Inherited}])\\p{Letter}$", "u")
+    } catch {
+      nonLatinLetter = null
+    }
+  }
+
+  return nonLatinLetter?.test(event.key) ?? false
 }

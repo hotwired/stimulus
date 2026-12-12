@@ -3,7 +3,7 @@ import { LogControllerTestCase } from "../../cases/log_controller_test_case"
 import { Schema, defaultSchema } from "../../../core/schema"
 import { Application } from "../../../core/application"
 
-const customSchema = { ...defaultSchema, keyMappings: { ...defaultSchema.keyMappings, a: "a", b: "b" } }
+const customSchema = { ...defaultSchema, keyMappings: { ...defaultSchema.keyMappings, a: "a", b: "b", ya: "я" } }
 
 export default class ActionKeyboardFilterTests extends LogControllerTestCase {
   schema: Schema = customSchema
@@ -23,6 +23,7 @@ export default class ActionKeyboardFilterTests extends LogControllerTestCase {
       <button id="button9" data-action="keydown.shift+a->a#log keydown.a->a#log2 keydown.ctrl+shift+a->a#log3">
       <button id="button10" data-action="jquery.custom.event->a#log jquery.a->a#log2">
       <button id="button11" data-action="keypress.enter->a#log keypress->a#log3"></button>
+      <button id="layout-j" data-action="keydown.j->a#log"></button>
     </div>
   `
 
@@ -229,5 +230,113 @@ export default class ActionKeyboardFilterTests extends LogControllerTestCase {
     await this.nextFrame
     await this.triggerEvent(button, "keypress")
     this.assertActions({ name: "log3", identifier: "a", eventType: "keypress", currentTarget: button })
+  }
+
+  // Cyrillic (Bulgarian, phonetic layout)
+  async "test plain j key filter falls back to code for cyrillic key"() {
+    const button = this.findElement("#layout-j")
+    await this.nextFrame
+    await this.triggerKeyboardEvent(button, "keydown", { key: "й", code: "KeyJ" })
+    this.assertActions({ name: "log", identifier: "a", eventType: "keydown", currentTarget: button })
+  }
+
+  // Greek
+  async "test plain j key filter falls back to code for greek key"() {
+    const button = this.findElement("#layout-j")
+    await this.nextFrame
+    await this.triggerKeyboardEvent(button, "keydown", { key: "ξ", code: "KeyJ" })
+    this.assertActions({ name: "log", identifier: "a", eventType: "keydown", currentTarget: button })
+  }
+
+  // Hebrew
+  async "test plain j key filter falls back to code for hebrew key"() {
+    const button = this.findElement("#layout-j")
+    await this.nextFrame
+    await this.triggerKeyboardEvent(button, "keydown", { key: "ח", code: "KeyJ" })
+    this.assertActions({ name: "log", identifier: "a", eventType: "keydown", currentTarget: button })
+  }
+
+  async "test Russian layout shortcuts respect modifier filters"() {
+    const button = this.findElement("#button7")
+    await this.setAttribute(button, "data-action", "keydown.k->a#log keydown.ctrl+k->a#log2")
+
+    await this.triggerKeyboardEvent(button, "keydown", { key: "л", code: "KeyK" })
+    await this.triggerKeyboardEvent(button, "keydown", { key: "л", code: "KeyK", ctrlKey: true })
+    this.assertActions(
+      { name: "log", identifier: "a", eventType: "keydown", currentTarget: button },
+      { name: "log2", identifier: "a", eventType: "keydown", currentTarget: button }
+    )
+  }
+
+  async "test Latin layouts match the typed letter regardless of its physical key"() {
+    const button = this.findElement("#button7")
+    await this.setAttribute(button, "data-action", "keydown.a->a#log keydown.q->a#log2")
+
+    await this.triggerKeyboardEvent(button, "keydown", { key: "a", code: "KeyQ" })
+    this.assertActions({ name: "log", identifier: "a", eventType: "keydown", currentTarget: button })
+  }
+
+  async "test Latin accented keys and letters on digit positions do not fall back"() {
+    const button = this.findElement("#button7")
+    await this.setAttribute(
+      button,
+      "data-action",
+      "keydown.e->a#log keydown.i->a#log keydown.2->a#log keydown.4->a#log"
+    )
+
+    for (const [key, code] of [
+      ["é", "Digit2"],
+      ["ě", "Digit2"],
+      ["é", "KeyE"],
+      ["ı", "KeyI"],
+      ["ภ", "Digit4"],
+    ]) {
+      await this.triggerKeyboardEvent(button, "keydown", { key, code })
+    }
+    this.assertNoActions()
+  }
+
+  async "test digit filters match the reported character"() {
+    const button = this.findElement("#button7")
+    await this.setAttribute(button, "data-action", "keydown.1->a#log keydown.2->a#log2")
+
+    await this.triggerKeyboardEvent(button, "keydown", { key: "2", code: "Digit1" })
+    await this.triggerKeyboardEvent(button, "keydown", { key: "۲", code: "Numpad2" })
+    this.assertActions({ name: "log2", identifier: "a", eventType: "keydown", currentTarget: button })
+  }
+
+  async "test Alt and AltGraph do not trigger the fallback"() {
+    const button = this.findElement("#button7")
+    await this.setAttribute(button, "data-action", "keydown.alt+p->a#log keydown.alt+k->a#log keydown.k->a#log")
+
+    await this.triggerKeyboardEvent(button, "keydown", { key: "π", code: "KeyP", altKey: true })
+    await this.triggerKeyboardEvent(button, "keydown", { key: "л", code: "KeyK", altKey: true })
+    await this.triggerKeyboardEvent(button, "keydown", { key: "л", code: "KeyK", modifierAltGraph: true })
+    this.assertNoActions()
+
+    await this.triggerKeyboardEvent(button, "keydown", { key: "k", code: "KeyK", altKey: true })
+    this.assertActions({ name: "log", identifier: "a", eventType: "keydown", currentTarget: button })
+  }
+
+  async "test composition and multi-character keys do not trigger the fallback"() {
+    const button = this.findElement("#button7")
+    await this.setAttribute(button, "data-action", "keydown.k->a#log")
+
+    await this.triggerKeyboardEvent(button, "keydown", { key: "л", code: "KeyK", isComposing: true })
+    await this.triggerKeyboardEvent(button, "keydown", { key: "л\u0301", code: "KeyK" })
+    await this.triggerKeyboardEvent(button, "keydown", { key: "Dead", code: "KeyK" })
+
+    const legacyComposition = new KeyboardEvent("keydown", { key: "л", code: "KeyK" })
+    Object.defineProperty(legacyComposition, "keyCode", { value: 229 })
+    button.dispatchEvent(legacyComposition)
+    this.assertNoActions()
+  }
+
+  async "test custom key mappings take precedence over the fallback"() {
+    const button = this.findElement("#button7")
+    await this.setAttribute(button, "data-action", "keydown.z->a#log keydown.ya->a#log2")
+
+    await this.triggerKeyboardEvent(button, "keydown", { key: "я", code: "KeyZ" })
+    this.assertActions({ name: "log2", identifier: "a", eventType: "keydown", currentTarget: button })
   }
 }

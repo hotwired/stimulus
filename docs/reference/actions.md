@@ -99,6 +99,10 @@ page_down | PageDown
 [a-z]     | [a-z]
 [0-9]     | [0-9]
 
+When a key produces a single non-Latin letter, a letter filter can also match its physical key position. For example, `keydown.k` can match `л` on the K key of a Russian layout.
+
+This fallback applies outside text composition and without Alt or AltGraph. A mapping for the typed character takes precedence.
+
 To filter by another key, add a mapping to `keyMappings` in a custom schema.
 
 ```javascript
