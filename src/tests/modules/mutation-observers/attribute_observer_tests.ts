@@ -94,6 +94,22 @@ export default class AttributeObserverTests extends ObserverTestCase implements 
     ])
   }
 
+  async "test observes a form with a named nodeType control being added and removed"() {
+    const form = document.createElement("form")
+    form.innerHTML = `<input name="nodeType">`
+    form.setAttribute(this.attributeName, "")
+    this.assert.strictEqual<unknown>(form.nodeType, form.firstElementChild)
+
+    await this.appendChild(this.fixtureElement, form)
+    await this.remove(form)
+
+    this.assert.deepEqual(this.calls, [
+      ["elementMatchedAttribute", this.outerElement, this.attributeName],
+      ["elementMatchedAttribute", form, this.attributeName],
+      ["elementUnmatchedAttribute", form, this.attributeName],
+    ])
+  }
+
   async "test observes removal of nested matched element HTML"() {
     const { innerElement, outerElement } = this
 

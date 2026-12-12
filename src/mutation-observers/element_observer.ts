@@ -137,8 +137,14 @@ export class ElementObserver {
   }
 
   private elementFromNode(node: Node): Element | undefined {
-    if (node.nodeType == Node.ELEMENT_NODE) {
-      return node as Element
+    // Use the native getter. Named form controls can shadow nodeType, and
+    // reading it on a privileged node inserted by an extension can throw.
+    try {
+      if (Object.getOwnPropertyDescriptor(Node.prototype, "nodeType")?.get?.call(node) == Node.ELEMENT_NODE) {
+        return node as Element
+      }
+    } catch {
+      return undefined
     }
   }
 
