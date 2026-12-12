@@ -65,6 +65,20 @@ We expect all Stimulus contributors to abide by the terms of our [Code of Conduc
 - `yarn lint` - to run the linter with Oxlint and check formatting with oxfmt
 - `yarn format` - to fix lint issues and format changes with oxfmt
 
+### Preview builds
+
+Every commit on `main` and every pull request opened by a maintainer is published as a preview package to [pkg.pr.new](https://pkg.pr.new/~/hotwired/stimulus), and a bot comments the install command on the pull request. For a pull request from a fork, a maintainer needs to add the `release-preview` label to opt it in.
+
+To try an unreleased build, install it from a commit SHA or pull request number:
+
+```bash
+npm install https://pkg.pr.new/@hotwired/stimulus@{commit}
+```
+
+```bash
+yarn add https://pkg.pr.new/@hotwired/stimulus@{commit}
+```
+
 ## Acknowledgments
 
 Stimulus is [MIT-licensed](LICENSE.md) open-source software from [Basecamp](https://basecamp.com/), the creators of [Ruby on Rails](https://rubyonrails.org).
