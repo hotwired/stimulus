@@ -295,6 +295,27 @@ highlight(event) {
 }
 ```
 
+## Missing Action Handlers
+
+Define `actionHandlerMissing(methodName, event)` to handle actions that name an absent property on your controller. The callback receives the name from the action descriptor and the action event, including its parameters.
+
+By default, Stimulus reports missing action handlers through `Application#handleError`. It also reports errors for non-function properties and for exceptions or promise rejections from the callback.
+
+A [Turbo refresh with morphing](https://turbo.hotwired.dev/handbook/page_refreshes) can update the HTML while keeping the current JavaScript and its state. After a deployment, the new HTML may reference an action method that is missing from the loaded JavaScript. A shared `ApplicationController` can defer a full reload until a user invokes that action.
+
+```js
+import { Controller } from "@hotwired/stimulus"
+
+export default class ApplicationController extends Controller {
+  actionHandlerMissing(_methodName, event) {
+    event.preventDefault()
+    window.location.reload()
+  }
+}
+```
+
+For controllers that extend `ApplicationController`, invoking any missing action reloads the page. The user can then retry the action.
+
 ## Naming Conventions
 
 Always use camelCase to specify action names, since they map directly to methods on your controller.

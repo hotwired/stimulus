@@ -42,11 +42,22 @@ export class Binding {
   }
 
   get method(): Function {
-    const method = (this.controller as any)[this.methodName]
+    const { controller, methodName } = this
+    const method = (controller as any)[methodName]
     if (typeof method == "function") {
       return method
     }
-    throw new Error(`Action "${this.action}" references undefined method "${this.methodName}"`)
+
+    if (!(methodName in controller)) {
+      const handler = controller.actionHandlerMissing
+      if (typeof handler == "function") {
+        return function (this: Controller, event: ActionEvent) {
+          return handler.call(this, methodName, event)
+        }
+      }
+    }
+
+    throw new Error(`Action "${this.action}" references undefined method "${methodName}"`)
   }
 
   private applyEventModifiers(event: Event): boolean {

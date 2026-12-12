@@ -1,3 +1,4 @@
+import type { ActionEvent } from "./action_event"
 import { Application } from "./application"
 import { ClassPropertiesBlessing } from "./class_properties"
 import { Constructor } from "./constructor"
@@ -105,4 +106,6 @@ export class Controller<ElementType extends Element = Element> {
     }
     return event
   }
+
+  actionHandlerMissing?(methodName: string, event: ActionEvent): unknown
 }
