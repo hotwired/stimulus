@@ -1,6 +1,23 @@
 import { Controller } from "../../core/controller"
 import { ValueDefinitionMap, ValueDescriptorMap } from "../../core/value_properties"
 
+type TokenListWriteType = DOMTokenList | string[] | undefined
+
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed accessors with differing get/set types
+export interface DefaultValueController {
+  get defaultListValue(): DOMTokenList
+  set defaultListValue(value: TokenListWriteType)
+  get defaultListFilledValue(): DOMTokenList
+  set defaultListFilledValue(value: TokenListWriteType)
+  get defaultListOverrideValue(): DOMTokenList
+  set defaultListOverrideValue(value: TokenListWriteType)
+  get defaultListUndefinedValue(): DOMTokenList
+  set defaultListUndefinedValue(value: TokenListWriteType)
+  get defaultListNullValue(): DOMTokenList
+  set defaultListNullValue(value: TokenListWriteType)
+}
+
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed accessors with differing get/set types
 export class DefaultValueController extends Controller {
   static values: ValueDefinitionMap = {
     defaultBoolean: false,
@@ -28,6 +45,12 @@ export class DefaultValueController extends Controller {
     defaultArrayOverride: [9, 9, 9],
     defaultArrayWithTypeConstant: Array,
     defaultArrayWithTypeProperty: { type: Array },
+
+    defaultList: { type: DOMTokenList, default: [] },
+    defaultListFilled: { type: DOMTokenList, default: ["one", "two"] },
+    defaultListOverride: { type: DOMTokenList, default: ["will", "be", "overridden"] },
+    defaultListUndefined: { type: DOMTokenList, default: undefined },
+    defaultListNull: { type: DOMTokenList, default: null as any },
 
     defaultObject: {},
     defaultObjectWithTypeKey: { type: "email" },
@@ -86,6 +109,12 @@ export class DefaultValueController extends Controller {
   hasDefaultArrayWithTypeConstantValue!: boolean
   defaultArrayWithTypePropertyValue!: any[]
   hasDefaultArrayWithTypePropertyValue!: boolean
+
+  hasDefaultListValue!: boolean
+  hasDefaultListFilledValue!: boolean
+  hasDefaultListOverrideValue!: boolean
+  hasDefaultListUndefinedValue!: boolean
+  hasDefaultListNullValue!: boolean
 
   defaultObjectValue!: object
   hasDefaultObjectValue!: boolean
