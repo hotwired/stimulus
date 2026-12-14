@@ -268,7 +268,7 @@ class TargetChangeObserver {
   }
 }
 
-function hasChangeCallback(controller: Controller, name: string) {
+export function hasChangeCallback(controller: Controller, name: string) {
   try {
     if (!(name in controller)) return false
 
