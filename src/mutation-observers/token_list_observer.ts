@@ -10,6 +10,10 @@ export interface Token {
 }
 
 export interface TokenListObserverDelegate {
+  // Set to false when only the set of distinct tokens matters, not their order or repetition.
+  // Tokens that keep their content are then not unmatched and matched again when others around them change.
+  readonly tokenOrderMatters?: boolean
+
   tokenMatched(token: Token): void
   tokenUnmatched(token: Token): void
 }
@@ -90,6 +94,16 @@ export class TokenListObserver implements AttributeObserverDelegate {
   private refreshTokensForElement(element: Element): [Token[], Token[]] {
     const previousTokens = this.tokensByElement.getValuesForKey(element)
     const currentTokens = this.readTokensForElement(element)
+
+    if (!this.tokenOrderMatters) {
+      const previousContents = new Set(previousTokens.map((token) => token.content))
+      const currentContents = new Set(currentTokens.map((token) => token.content))
+      return [
+        previousTokens.filter((token) => !currentContents.has(token.content)),
+        currentTokens.filter((token) => !previousContents.has(token.content)),
+      ]
+    }
+
     const firstDifferingIndex = zip(previousTokens, currentTokens).findIndex(
       ([previousToken, currentToken]) => !tokensAreEqual(previousToken, currentToken)
     )
@@ -104,7 +118,13 @@ export class TokenListObserver implements AttributeObserverDelegate {
   private readTokensForElement(element: Element): Token[] {
     const attributeName = this.attributeName
     const tokenString = Element.prototype.getAttribute.call(element, attributeName) || ""
-    return tokenize(tokenString).map((content, index) => ({ element, attributeName, content, index }))
+    const tokens = tokenize(tokenString).map((content, index) => ({ element, attributeName, content, index }))
+    if (this.tokenOrderMatters) return tokens
+    return tokens.filter((token, index) => tokens.findIndex(({ content }) => content == token.content) == index)
+  }
+
+  private get tokenOrderMatters(): boolean {
+    return this.delegate.tokenOrderMatters !== false
   }
 }
 
