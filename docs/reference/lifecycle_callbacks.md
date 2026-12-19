@@ -112,7 +112,7 @@ A connected controller will later become _disconnected_ when either of the prece
 * the element is explicitly removed from the document with `Node#removeChild()` or `ChildNode#remove()`
 * one of the element's parent elements is removed from the document
 * one of the element's parent elements has its contents replaced by `Element#innerHTML=`
-* the element's `data-controller` attribute is removed or modified
+* the element's `data-controller` attribute is removed, or modified so it no longer contains the controller's identifier
 * the document installs a new `<body>` element, such as during a Turbo page change
 
 When a controller becomes disconnected, Stimulus calls its `disconnect()` method.

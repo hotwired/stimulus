@@ -13,6 +13,8 @@ export interface ScopeObserverDelegate extends ErrorHandler {
 export class ScopeObserver implements ValueListObserverDelegate<Scope> {
   readonly element: Element
   readonly schema: Schema
+  // A controller only cares whether its identifier is listed, not where, or how many times.
+  readonly tokenOrderMatters = false
   private delegate: ScopeObserverDelegate
   private valueListObserver: ValueListObserver<Scope>
   private scopesByIdentifierByElement: WeakMap<Element, Map<string, Scope>>
