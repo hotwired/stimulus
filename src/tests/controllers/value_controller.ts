@@ -35,6 +35,11 @@ export class ValueController extends BaseValueController {
     this.oldLoggedNumericValues.push(oldValue)
   }
 
+  oldLoggedBooleanValues: any[] = []
+  shadowedBooleanValueChanged(_value: boolean, oldValue: any) {
+    this.oldLoggedBooleanValues.push(oldValue)
+  }
+
   loggedMissingStringValues: string[] = []
   oldLoggedMissingStringValues: any[] = []
   missingStringValueChanged(value: string, oldValue: any) {

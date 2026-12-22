@@ -169,6 +169,25 @@ export default class ValueTests extends ControllerTestCase(ValueController) {
     this.assert.deepEqual(this.controller.oldLoggedNumericValues, [0, 123, 0])
   }
 
+  async "test numeric change callback decodes an empty previous attribute"() {
+    this.set("numeric-value", "")
+    await this.nextFrame
+    this.controller.numericValue = 1
+    await this.nextFrame
+
+    this.assert.deepEqual(this.controller.loggedNumericValues, [123, 0, 1])
+    this.assert.deepEqual(this.controller.oldLoggedNumericValues, [0, 123, 0])
+  }
+
+  async "test boolean change callback decodes an empty previous attribute"() {
+    this.set("shadowed-boolean-value", "")
+    await this.nextFrame
+    this.controller.shadowedBooleanValue = false
+    await this.nextFrame
+
+    this.assert.deepEqual(this.controller.oldLoggedBooleanValues, [false, true, true])
+  }
+
   async "test changed callbacks for object"() {
     this.assert.deepEqual(this.controller.optionsValues, [{ one: [2, 3] }])
     this.assert.deepEqual(this.controller.oldOptionsValues, [{}])
