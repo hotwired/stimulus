@@ -157,6 +157,63 @@ export default class ApplicationTests extends ApplicationTestCase {
     this.assert.deepEqual(connectedOutlets, this.findElements("#first-outlet", "#second-outlet"))
   }
 
+  async "test Application#register defines a controller's properties when it first connects"() {
+    let definitionCount = 0
+    this.application.register(
+      "lazy",
+      class extends LogController {
+        static get blessings() {
+          return [
+            () => {
+              definitionCount++
+              return { definedProperty: { value: "defined" } }
+            },
+          ]
+        }
+      }
+    )
+    await this.renderFixture('<div data-controller="a"></div>')
+    this.assert.equal(definitionCount, 0)
+
+    await this.renderFixture('<div data-controller="lazy"></div><div data-controller="lazy"></div>')
+    this.assert.equal(definitionCount, 1)
+    this.assert.deepEqual(
+      this.controllers.map((controller: any) => controller.definedProperty),
+      ["defined", "defined"]
+    )
+  }
+
+  async "test an invalid controller definition is reported once without interrupting other controllers"() {
+    const errors: { message: string; detail: any }[] = []
+    this.application.handleError = (_error, message, detail) => errors.push({ message, detail })
+    this.application.load(this.definitions)
+    this.application.register(
+      "invalid",
+      class extends LogController {
+        static values = { broken: Symbol }
+      }
+    )
+    this.assert.deepEqual(errors, [])
+
+    await this.renderFixture(`
+      <div data-controller="a"></div>
+      <div id="invalid" data-controller="invalid"></div>
+      <div data-controller="invalid"></div>
+      <div data-controller="b"></div>
+    `)
+
+    this.assert.deepEqual(
+      this.controllers.map(({ identifier }) => identifier),
+      ["a", "b"]
+    )
+    this.assert.deepEqual(errors, [
+      {
+        message: "Error defining controller",
+        detail: { identifier: "invalid", element: this.findElement("#invalid") },
+      },
+    ])
+  }
+
   "test Application#register warns about a controller overriding a reserved property"() {
     const warnings = this.captureWarnings()
 
