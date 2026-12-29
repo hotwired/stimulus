@@ -1,8 +1,9 @@
-import { Context } from "./context"
+import type { Context } from "./context"
 import { promiseForResult } from "./error_handler"
-import { StringMapObserver, StringMapObserverDelegate } from "../mutation-observers"
+import type { StringMapObserverDelegate } from "../mutation-observers"
+import { StringMapObserver } from "../mutation-observers"
 import { foldsAttributeNames, lowercaseASCII } from "../mutation-observers/attribute_name"
-import { ValueDescriptor, ValueDescriptorMap } from "./value_properties"
+import type { ValueDescriptor, ValueDescriptorMap } from "./value_properties"
 import { capitalize } from "./string_helpers"
 
 export class ValueObserver implements StringMapObserverDelegate {

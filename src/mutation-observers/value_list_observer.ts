@@ -1,4 +1,5 @@
-import { Token, TokenListObserver, TokenListObserverDelegate } from "./token_list_observer"
+import type { Token, TokenListObserverDelegate } from "./token_list_observer"
+import { TokenListObserver } from "./token_list_observer"
 
 export interface ValueListObserverDelegate<T> {
   parseValueForToken(token: Token): T | undefined

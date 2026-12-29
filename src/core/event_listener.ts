@@ -1,4 +1,4 @@
-import { Binding } from "./binding"
+import type { Binding } from "./binding"
 
 let pendingDispatch: { event: Event; bindings: Map<EventListener, Binding[]> } | undefined
 

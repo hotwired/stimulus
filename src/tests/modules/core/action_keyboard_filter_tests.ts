@@ -1,7 +1,8 @@
 import { TestApplication } from "../../cases/application_test_case"
 import { LogControllerTestCase } from "../../cases/log_controller_test_case"
-import { Schema, defaultSchema } from "../../../core/schema"
-import { Application } from "../../../core/application"
+import type { Schema } from "../../../core/schema"
+import { defaultSchema } from "../../../core/schema"
+import type { Application } from "../../../core/application"
 
 const customSchema = { ...defaultSchema, keyMappings: { ...defaultSchema.keyMappings, a: "a", b: "b", ya: "я" } }
 

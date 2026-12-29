@@ -1,5 +1,5 @@
 import { bless } from "./blessing"
-import { ControllerConstructor } from "./controller"
+import type { ControllerConstructor } from "./controller"
 
 export interface Definition {
   identifier: string

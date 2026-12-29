@@ -1,5 +1,5 @@
-import { Constructor } from "./constructor"
-import { Controller } from "./controller"
+import type { Constructor } from "./constructor"
+import type { Controller } from "./controller"
 import { readInheritableStaticObjectPairs } from "./inheritable_statics"
 import { camelize, capitalize, dasherize } from "./string_helpers"
 import { isSomething, hasProperty } from "./utils"

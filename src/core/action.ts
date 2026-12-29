@@ -1,6 +1,7 @@
-import { ActionDescriptor, parseActionDescriptorString, stringifyEventTarget } from "./action_descriptor"
-import { Token } from "../mutation-observers"
-import { Schema } from "./schema"
+import type { ActionDescriptor } from "./action_descriptor"
+import { parseActionDescriptorString, stringifyEventTarget } from "./action_descriptor"
+import type { Token } from "../mutation-observers"
+import type { Schema } from "./schema"
 import { camelize } from "./string_helpers"
 import { hasProperty } from "./utils"
 

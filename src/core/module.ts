@@ -1,9 +1,10 @@
-import { Application } from "./application"
+import type { Application } from "./application"
 import { ChangeObserver } from "./change_observer"
 import { Context, connectContextFromObservation } from "./context"
-import { ControllerConstructor } from "./controller"
-import { Definition, blessDefinition } from "./definition"
-import { Scope } from "./scope"
+import type { ControllerConstructor } from "./controller"
+import type { Definition } from "./definition"
+import { blessDefinition } from "./definition"
+import type { Scope } from "./scope"
 
 export class Module {
   readonly application: Application

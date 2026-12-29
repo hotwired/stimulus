@@ -1,6 +1,7 @@
 import { tokenize } from "../core/string_helpers"
 import { Multimap } from "../multimap"
-import { AttributeObserver, AttributeObserverDelegate } from "./attribute_observer"
+import type { AttributeObserverDelegate } from "./attribute_observer"
+import { AttributeObserver } from "./attribute_observer"
 
 export interface Token {
   element: Element

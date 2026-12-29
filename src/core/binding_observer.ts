@@ -1,9 +1,10 @@
 import { Action } from "./action"
 import { Binding } from "./binding"
-import { Context } from "./context"
-import { ErrorHandler } from "./error_handler"
-import { Schema } from "./schema"
-import { Token, ValueListObserver, ValueListObserverDelegate } from "../mutation-observers"
+import type { Context } from "./context"
+import type { ErrorHandler } from "./error_handler"
+import type { Schema } from "./schema"
+import type { Token, ValueListObserverDelegate } from "../mutation-observers"
+import { ValueListObserver } from "../mutation-observers"
 
 export interface BindingObserverDelegate extends ErrorHandler {
   bindingConnected(binding: Binding): void

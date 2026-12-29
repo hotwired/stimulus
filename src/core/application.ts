@@ -1,11 +1,13 @@
-import { Controller, ControllerConstructor } from "./controller"
-import { Definition } from "./definition"
+import type { Controller, ControllerConstructor } from "./controller"
+import type { Definition } from "./definition"
 import { Dispatcher } from "./dispatcher"
-import { ErrorHandler } from "./error_handler"
-import { Logger } from "./logger"
+import type { ErrorHandler } from "./error_handler"
+import type { Logger } from "./logger"
 import { Router } from "./router"
-import { Schema, defaultSchema } from "./schema"
-import { ActionDescriptorFilter, ActionDescriptorFilters, defaultActionDescriptorFilters } from "./action_descriptor"
+import type { Schema } from "./schema"
+import { defaultSchema } from "./schema"
+import type { ActionDescriptorFilter, ActionDescriptorFilters } from "./action_descriptor"
+import { defaultActionDescriptorFilters } from "./action_descriptor"
 
 export class Application implements ErrorHandler {
   readonly element: Element

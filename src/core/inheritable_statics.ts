@@ -1,4 +1,4 @@
-import { Constructor } from "./constructor"
+import type { Constructor } from "./constructor"
 
 export function readInheritableStaticArrayValues<T, U = string>(constructor: Constructor<T>, propertyName: string) {
   const ancestors = getAncestorsForConstructor(constructor)

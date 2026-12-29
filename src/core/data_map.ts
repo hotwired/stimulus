@@ -1,4 +1,4 @@
-import { Scope } from "./scope"
+import type { Scope } from "./scope"
 import { dasherize } from "./string_helpers"
 
 export class DataMap {

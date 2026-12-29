@@ -1,4 +1,5 @@
-import { Controller, ControllerConstructor } from "../../../core/controller"
+import type { ControllerConstructor } from "../../../core/controller"
+import { Controller } from "../../../core/controller"
 import { Application } from "../../../core/application"
 import { ControllerTestCase } from "../../cases/controller_test_case"
 

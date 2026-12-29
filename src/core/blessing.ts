@@ -1,4 +1,4 @@
-import { Constructor } from "./constructor"
+import type { Constructor } from "./constructor"
 import { readInheritableStaticArrayValues } from "./inheritable_statics"
 
 export type Blessing<T> = (constructor: Constructor<T>) => PropertyDescriptorMap

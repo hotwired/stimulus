@@ -1,6 +1,7 @@
 import { ApplicationTestCase } from "./application_test_case"
-import { Constructor } from "../../core/constructor"
-import { Controller, ControllerConstructor } from "../../core/controller"
+import type { Constructor } from "../../core/constructor"
+import type { ControllerConstructor } from "../../core/controller"
+import { Controller } from "../../core/controller"
 
 export class ControllerTests<T extends Controller> extends ApplicationTestCase {
   identifier: string | string[] = "test"

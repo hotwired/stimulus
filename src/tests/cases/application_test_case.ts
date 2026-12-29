@@ -1,6 +1,7 @@
 import { Application } from "../../core/application"
 import { DOMTestCase } from "./dom_test_case"
-import { Schema, defaultSchema } from "../../core/schema"
+import type { Schema } from "../../core/schema"
+import { defaultSchema } from "../../core/schema"
 
 export class TestApplication extends Application {
   handleError(error: Error, _message: string, _detail: object) {

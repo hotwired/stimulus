@@ -1,12 +1,14 @@
 import type { ActionEvent } from "./action_event"
-import { Application } from "./application"
+import type { Application } from "./application"
 import { ClassPropertiesBlessing } from "./class_properties"
-import { Constructor } from "./constructor"
-import { Context, isConnectingFromObservation } from "./context"
+import type { Constructor } from "./constructor"
+import type { Context } from "./context"
+import { isConnectingFromObservation } from "./context"
 import { Dispatcher } from "./dispatcher"
 import { OutletPropertiesBlessing } from "./outlet_properties"
 import { TargetPropertiesBlessing } from "./target_properties"
-import { ValuePropertiesBlessing, ValueDefinitionMap } from "./value_properties"
+import type { ValueDefinitionMap } from "./value_properties"
+import { ValuePropertiesBlessing } from "./value_properties"
 
 export type ControllerConstructor = Constructor<Controller>
 
