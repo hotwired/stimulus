@@ -2,6 +2,7 @@ import type { Token, TokenListObserverDelegate } from "./token_list_observer"
 import { TokenListObserver } from "./token_list_observer"
 
 export interface ValueListObserverDelegate<T> {
+  readonly tokenOrderMatters?: boolean
   parseValueForToken(token: Token): T | undefined
   elementMatchedValue(element: Element, value: T): void
   elementUnmatchedValue(element: Element, value: T): void
@@ -47,6 +48,10 @@ export class ValueListObserver<T> implements TokenListObserverDelegate {
 
   get attributeName(): string {
     return this.tokenListObserver.attributeName
+  }
+
+  get tokenOrderMatters(): boolean | undefined {
+    return this.delegate.tokenOrderMatters
   }
 
   tokenMatched(token: Token) {
