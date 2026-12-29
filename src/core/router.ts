@@ -1,10 +1,11 @@
-import { Application } from "./application"
-import { Context } from "./context"
-import { Definition } from "./definition"
+import type { Application } from "./application"
+import type { Context } from "./context"
+import type { Definition } from "./definition"
 import { Module } from "./module"
 import { Multimap } from "../multimap"
 import { Scope } from "./scope"
-import { ScopeObserver, ScopeObserverDelegate } from "./scope_observer"
+import type { ScopeObserverDelegate } from "./scope_observer"
+import { ScopeObserver } from "./scope_observer"
 
 export class Router implements ScopeObserverDelegate {
   readonly application: Application

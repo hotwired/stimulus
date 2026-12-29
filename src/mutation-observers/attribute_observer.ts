@@ -1,5 +1,6 @@
 import { attributeNameMatches } from "./attribute_name"
-import { ElementObserver, ElementObserverDelegate } from "./element_observer"
+import type { ElementObserverDelegate } from "./element_observer"
+import { ElementObserver } from "./element_observer"
 
 export interface AttributeObserverDelegate {
   elementMatchedAttribute?(element: Element, attributeName: string): void

@@ -1,4 +1,4 @@
-import { ActionEvent } from "../../core/action_event"
+import type { ActionEvent } from "../../core/action_event"
 import { Controller } from "../../core/controller"
 
 export type ActionLogEntry = {

@@ -1,10 +1,10 @@
-import { Action } from "./action"
-import { ActionEvent } from "./action_event"
+import type { Action } from "./action"
+import type { ActionEvent } from "./action_event"
 import { keyboardEventNames } from "./action_descriptor"
-import { Context } from "./context"
-import { Controller } from "./controller"
+import type { Context } from "./context"
+import type { Controller } from "./controller"
 import { promiseForResult } from "./error_handler"
-import { Scope } from "./scope"
+import type { Scope } from "./scope"
 export class Binding {
   readonly context: Context
   readonly action: Action

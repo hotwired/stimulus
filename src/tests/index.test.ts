@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import { TestCase } from "./cases"
+import type { TestCase } from "./cases"
 
 const modules = import.meta.glob<{ default: typeof TestCase }>("./modules/**/*.ts", { eager: true })
 

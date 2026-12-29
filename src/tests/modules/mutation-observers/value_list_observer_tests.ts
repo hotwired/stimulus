@@ -1,4 +1,5 @@
-import { Token, ValueListObserver, ValueListObserverDelegate } from "../../../mutation-observers"
+import type { Token, ValueListObserverDelegate } from "../../../mutation-observers"
+import { ValueListObserver } from "../../../mutation-observers"
 import { ObserverTestCase } from "../../cases/observer_test_case"
 
 export interface Value {

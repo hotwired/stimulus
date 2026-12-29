@@ -1,5 +1,5 @@
 import { Controller } from "../../core/controller"
-import { ValueDefinitionMap, ValueDescriptorMap } from "../../core/value_properties"
+import type { ValueDefinitionMap, ValueDescriptorMap } from "../../core/value_properties"
 
 class BaseValueController extends Controller {
   static values: ValueDefinitionMap = {

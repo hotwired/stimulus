@@ -1,8 +1,9 @@
-import { ErrorHandler } from "./error_handler"
-import { Schema } from "./schema"
-import { Scope } from "./scope"
+import type { ErrorHandler } from "./error_handler"
+import type { Schema } from "./schema"
+import type { Scope } from "./scope"
 import { tokenize } from "./string_helpers"
-import { Token, ValueListObserver, ValueListObserverDelegate } from "../mutation-observers"
+import type { Token, ValueListObserverDelegate } from "../mutation-observers"
+import { ValueListObserver } from "../mutation-observers"
 
 export interface ScopeObserverDelegate extends ErrorHandler {
   createScopeForElementAndIdentifier(element: Element, identifier: string): Scope

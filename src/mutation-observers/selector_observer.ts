@@ -1,4 +1,5 @@
-import { ElementObserver, ElementObserverDelegate } from "./element_observer"
+import type { ElementObserverDelegate } from "./element_observer"
+import { ElementObserver } from "./element_observer"
 import { Multimap } from "../multimap"
 
 export interface SelectorObserverDelegate {

@@ -1,6 +1,7 @@
 import { ControllerTestCase } from "./controller_test_case"
-import { LogController, ActionLogEntry } from "../controllers/log_controller"
-import { ControllerConstructor } from "../../core/controller"
+import type { ActionLogEntry } from "../controllers/log_controller"
+import { LogController } from "../controllers/log_controller"
+import type { ControllerConstructor } from "../../core/controller"
 
 export class LogControllerTestCase extends ControllerTestCase(LogController) {
   controllerConstructor!: ControllerConstructor & { actionLog: ActionLogEntry[] }

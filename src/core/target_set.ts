@@ -1,4 +1,4 @@
-import { Scope } from "./scope"
+import type { Scope } from "./scope"
 import { attributeValueContainsToken } from "./selectors"
 
 export class TargetSet {

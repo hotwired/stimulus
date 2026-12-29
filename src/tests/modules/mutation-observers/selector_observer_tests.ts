@@ -1,4 +1,5 @@
-import { SelectorObserver, SelectorObserverDelegate } from "../../../mutation-observers/selector_observer"
+import type { SelectorObserverDelegate } from "../../../mutation-observers/selector_observer"
+import { SelectorObserver } from "../../../mutation-observers/selector_observer"
 import { ObserverTestCase } from "../../cases/observer_test_case"
 
 export default class SelectorObserverTests extends ObserverTestCase implements SelectorObserverDelegate {

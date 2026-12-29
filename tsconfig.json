@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "lib": [ "dom", "es2017" ],
+    "isolatedModules": true,
     "module": "esnext",
     "moduleResolution": "bundler",
     "noUnusedLocals": true,
@@ -12,7 +13,8 @@
     "outDir": "dist",
     "noEmit": false,
     "declaration": false,
-    "types": []
+    "types": [],
+    "verbatimModuleSyntax": true
   },
   "exclude": [
     "dist"

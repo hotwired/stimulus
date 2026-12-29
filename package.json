@@ -47,10 +47,10 @@
     "@vitest/browser-playwright": "^5.1.2",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "oxlint-tsgolint": "7.1.2000",
     "playwright": "^1.65.2",
     "rolldown": "1.5.0",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }

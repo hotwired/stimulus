@@ -1,4 +1,5 @@
-import { Token, TokenListObserver, TokenListObserverDelegate } from "../../../mutation-observers/token_list_observer"
+import type { Token, TokenListObserverDelegate } from "../../../mutation-observers/token_list_observer"
+import { TokenListObserver } from "../../../mutation-observers/token_list_observer"
 import { ObserverTestCase } from "../../cases/observer_test_case"
 
 export default class TokenListObserverTests extends ObserverTestCase implements TokenListObserverDelegate {

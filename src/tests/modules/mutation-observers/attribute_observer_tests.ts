@@ -1,4 +1,5 @@
-import { AttributeObserver, AttributeObserverDelegate } from "../../../mutation-observers/attribute_observer"
+import type { AttributeObserverDelegate } from "../../../mutation-observers/attribute_observer"
+import { AttributeObserver } from "../../../mutation-observers/attribute_observer"
 import { ObserverTestCase } from "../../cases/observer_test_case"
 
 export default class AttributeObserverTests extends ObserverTestCase implements AttributeObserverDelegate {

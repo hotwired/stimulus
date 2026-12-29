@@ -1,6 +1,7 @@
 import { Multimap } from "../multimap"
-import { Token, TokenListObserver, TokenListObserverDelegate } from "../mutation-observers"
-import { Context } from "./context"
+import type { Token, TokenListObserverDelegate } from "../mutation-observers"
+import { TokenListObserver } from "../mutation-observers"
+import type { Context } from "./context"
 
 export interface TargetObserverDelegate {
   targetConnected(element: Element, name: string): void
