@@ -29,13 +29,13 @@ They are conceptually similar to [Stimulus Targets](https://stimulus.hotwired.de
 </div>
 ```
 
-In `data-chat-user-status-outlet=".online-user"`, `chat` names the host controller. `user-status` matches both the outlet elements' controller identifier and the host controller's `static outlets` entry. The selector `.online-user` determines which `user-status` elements are available as outlets.
+In `data-chat-user-status-outlet=".online-user"`, `chat` names the host controller. `user-status` is the outlet elements' controller identifier, which the host controller lists in camelCase as `userStatus` in its `static outlets`. The selector `.online-user` determines which `user-status` elements are available as outlets.
 
 While a **target** is a specifically marked element **within the scope** of its own controller element, an **outlet** can be located **anywhere on the page** and doesn't necessarily have to be within the controller scope.
 
 ## Attributes and Names
 
-The `data-chat-user-status-outlet` attribute is called an _outlet attribute_, and its value is a [CSS selector](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Selectors) which you can use to refer to other controller elements which should be available as outlets on the _host controller_. The outlet identifier in the host controller **must be the same** as the target controller's identifier.  If not, it will throw an error message that outlet does not exist. 
+The `data-chat-user-status-outlet` attribute is called an _outlet attribute_, and its value is a [CSS selector](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Selectors) which you can use to refer to other controller elements which should be available as outlets on the _host controller_. The `[outlet]` part of the attribute **must be the same** as the target controller's identifier.  If not, it will throw an error message that outlet does not exist. 
 
 ```html
 data-[identifier]-[outlet]-outlet="[selector]"
@@ -50,10 +50,10 @@ data-[identifier]-[outlet]-outlet="[selector]"
 
 ## Definitions
 
-Define controller identifiers in your controller class using the `static outlets` array. This array declares which other controller identifiers can be used as outlets on this controller:
+Define outlets in your controller class using the `static outlets` array. This array declares which other controllers can be used as outlets on this controller. Write their identifiers in camelCase:
 
 <meta data-controller="callout" data-callout-text-value='static outlets'>
-<meta data-controller="callout" data-callout-text-value='"user-status"'>
+<meta data-controller="callout" data-callout-text-value='"userStatus"'>
 <meta data-controller="callout" data-callout-text-value='userStatus'>
 
 
@@ -61,13 +61,15 @@ Define controller identifiers in your controller class using the `static outlets
 // chat_controller.js
 
 export default class extends Controller {
-  static outlets = [ "user-status" ]
+  static outlets = [ "userStatus" ]
 
   connect () {
     this.userStatusOutlets.forEach(status => ...)
   }
 }
 ```
+
+You can also use the identifier exactly as it appears in `data-controller`, such as `"user-status"`. Do this for namespaced identifiers, like `"admin--user-status"`, and for identifiers with a dash before a digit, like `"step-2"`, because camelCase cannot represent them.
 
 ## Properties
 
@@ -123,7 +125,7 @@ export default class extends Controller {
 // chat_controller.js
 
 export default class extends Controller {
-  static outlets = [ "user-status" ]
+  static outlets = [ "userStatus" ]
 
   selectAll(event) {
     this.userStatusOutlets.forEach(status => status.markAsSelected(event))
@@ -151,7 +153,7 @@ To observe outlet changes, define a function named `[name]OutletConnected()` or 
 // chat_controller.js
 
 export default class extends Controller {
-  static outlets = [ "user-status" ]
+  static outlets = [ "userStatus" ]
 
   userStatusOutletConnected(outlet, element) {
     // ...

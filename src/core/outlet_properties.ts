@@ -1,6 +1,7 @@
 import type { Constructor } from "./constructor"
 import type { Controller } from "./controller"
 import { readInheritableStaticArrayValues } from "./inheritable_statics"
+import { outletNamesForDefinition } from "./outlet_names"
 import { capitalize, namespaceCamelize } from "./string_helpers"
 
 export function OutletPropertiesBlessing<T>(constructor: Constructor<T>) {
@@ -24,12 +25,40 @@ function getControllerAndEnsureConnectedScope(controller: Controller, element: E
   if (outletController) return outletController
 }
 
-function propertiesForOutletDefinition(name: string) {
-  const camelizedName = namespaceCamelize(name)
+function getOutletControllers(controller: Controller, outletName: string) {
+  return controller.outlets
+    .findAll(outletName)
+    .map((outletElement: Element) => {
+      const outletController = getControllerAndEnsureConnectedScope(controller, outletElement, outletName)
+
+      if (outletController) return outletController
+
+      console.warn(
+        `The provided outlet element is missing an outlet controller "${outletName}" instance for host controller "${controller.identifier}"`,
+        outletElement
+      )
+    })
+    .filter((controller) => controller) as Controller[]
+}
+
+function propertiesForOutletDefinition(definition: string) {
+  const camelizedName = namespaceCamelize(definition)
+  const names = outletNamesForDefinition(definition)
+
+  const nameFor = ({ outlets }: Controller) => {
+    if (names.length == 1) return definition
+
+    return (
+      names.find((name) => outlets.has(name)) ??
+      names.find((name) => outlets.getSelectorForOutletName(name) !== null) ??
+      names[names.length - 1]
+    )
+  }
 
   return {
     [`${camelizedName}Outlet`]: {
       get(this: Controller) {
+        const name = nameFor(this)
         const outletElement = this.outlets.find(name)
         const selector = this.outlets.getSelectorForOutletName(name)
 
@@ -51,29 +80,16 @@ function propertiesForOutletDefinition(name: string) {
 
     [`${camelizedName}Outlets`]: {
       get(this: Controller) {
-        const outlets = this.outlets.findAll(name)
-
-        if (outlets.length > 0) {
-          return outlets
-            .map((outletElement: Element) => {
-              const outletController = getControllerAndEnsureConnectedScope(this, outletElement, name)
-
-              if (outletController) return outletController
-
-              console.warn(
-                `The provided outlet element is missing an outlet controller "${name}" instance for host controller "${this.identifier}"`,
-                outletElement
-              )
-            })
-            .filter((controller) => controller) as Controller[]
-        }
-
-        return []
+        return names.reduce(
+          (controllers, name) => [...controllers, ...getOutletControllers(this, name)],
+          [] as Controller[]
+        )
       },
     },
 
     [`${camelizedName}OutletElement`]: {
       get(this: Controller) {
+        const name = nameFor(this)
         const outletElement = this.outlets.find(name)
         const selector = this.outlets.getSelectorForOutletName(name)
 
@@ -89,13 +105,13 @@ function propertiesForOutletDefinition(name: string) {
 
     [`${camelizedName}OutletElements`]: {
       get(this: Controller) {
-        return this.outlets.findAll(name)
+        return this.outlets.findAll(...names)
       },
     },
 
     [`has${capitalize(camelizedName)}Outlet`]: {
       get(this: Controller) {
-        return this.outlets.has(name)
+        return names.some((name) => this.outlets.has(name))
       },
     },
   }

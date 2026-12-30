@@ -7,6 +7,7 @@ import type { Context } from "./context"
 import type { Controller } from "./controller"
 
 import { readInheritableStaticArrayValues } from "./inheritable_statics"
+import { outletNamesForDefinition } from "./outlet_names"
 import { tokenize } from "./string_helpers"
 
 type OutletObserverDetails = { outletName: string }
@@ -103,27 +104,15 @@ export class OutletObserver implements AttributeObserverDelegate, SelectorObserv
   // Attribute observer delegate
 
   elementMatchedAttribute(_element: Element, attributeName: string) {
-    const outletName = this.getOutletNameFromOutletAttributeName(attributeName)
-
-    if (outletName) {
-      this.updateSelectorObserverForOutlet(outletName)
-    }
+    this.updateSelectorObserversForAttribute(attributeName)
   }
 
   elementAttributeValueChanged(_element: Element, attributeName: string) {
-    const outletName = this.getOutletNameFromOutletAttributeName(attributeName)
-
-    if (outletName) {
-      this.updateSelectorObserverForOutlet(outletName)
-    }
+    this.updateSelectorObserversForAttribute(attributeName)
   }
 
   elementUnmatchedAttribute(_element: Element, attributeName: string) {
-    const outletName = this.getOutletNameFromOutletAttributeName(attributeName)
-
-    if (outletName) {
-      this.updateSelectorObserverForOutlet(outletName)
-    }
+    this.updateSelectorObserversForAttribute(attributeName)
   }
 
   // Outlet management
@@ -157,6 +146,12 @@ export class OutletObserver implements AttributeObserverDelegate, SelectorObserv
   }
 
   // Observer management
+
+  private updateSelectorObserversForAttribute(attributeName: string) {
+    this.outletDefinitions
+      .filter((outletName) => this.attributeNameForOutletName(outletName) === attributeName)
+      .forEach((outletName) => this.updateSelectorObserverForOutlet(outletName))
+  }
 
   private updateSelectorObserverForOutlet(outletName: string) {
     const observer = this.selectorObserverMap.get(outletName)
@@ -194,10 +189,6 @@ export class OutletObserver implements AttributeObserverDelegate, SelectorObserv
     return this.scope.schema.outletAttributeForScope(this.identifier, outletName)
   }
 
-  private getOutletNameFromOutletAttributeName(attributeName: string) {
-    return this.outletDefinitions.find((outletName) => this.attributeNameForOutletName(outletName) === attributeName)
-  }
-
   private get outletDependencies() {
     const dependencies = new Multimap<string, string>()
 
@@ -205,7 +196,9 @@ export class OutletObserver implements AttributeObserverDelegate, SelectorObserv
       const constructor = module.definition.controllerConstructor
       const outlets = readInheritableStaticArrayValues(constructor, "outlets")
 
-      outlets.forEach((outlet) => dependencies.add(outlet, module.identifier))
+      outlets.forEach((outlet) => {
+        outletNamesForDefinition(outlet).forEach((outletName) => dependencies.add(outletName, module.identifier))
+      })
     })
 
     return dependencies
